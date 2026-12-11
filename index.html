@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retrospectiva 2026 — demo</title>
+<meta name="claude:search" content="Apresentação de retrospectiva do ano no estilo de jogo de sobrevivência em blocos, com cenas 3D de voxels e câmera cinematográfica: orla carioca com morros e bondinho, caminhão militar camuflado numa estrada, festa de aniversário, consultório médico e show de Natal numa arena vermelha com confete, todos com bonecos em blocos. Slides trocam com blocos que quebram e sons sintetizados de jogo, conquistas, barra de XP, chefões de ossos, baú e subida de nível.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brincalhão, festa entre amigos, acabamento caprichado
+   IDEA: o menu principal de um jogo de blocos — o ano como uma partida
+   PICTURE: mundo 3D de voxels ao vivo atrás dos slides, câmera em takes
+   COLOUR and TYPE: céu #9cc4ff, grama, pedra, XP #80ff20; Press Start 2P + Pixelify Sans
+   LAYOUT: slide em tela cheia sobre o mundo, barra de XP fixa embaixo */
+:root{color-scheme:dark;--ink:#fff;--sh:#3f3f3f;--xp:#80ff20}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:linear-gradient(#7fb0ff,#cfe2ff);color:var(--ink);overflow:hidden;font:21px/1.3 "Pixelify Sans",monospace;-webkit-tap-highlight-color:transparent}
+.px{font-family:"Press Start 2P",monospace;text-shadow:3px 3px 0 var(--sh);line-height:1.35}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.45) 100%)}
+#fade{position:fixed;inset:0;background:#000;pointer-events:none;opacity:1;transition:opacity .5s;z-index:1}
+#stage{position:fixed;inset:0;bottom:46px;z-index:2}
+.s{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 5vw 70px;text-align:center;overflow:hidden}
+.s.on{display:flex}
+.s>*{position:relative}
+.cave{background:#2b2b2b var(--stone) center/64px;image-rendering:pixelated}
+.cave::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.1),rgba(0,0,0,.8) 75%)}
+.title{font-size:clamp(18px,4.6vw,46px);margin:0 0 16px;text-wrap:balance}
+.pill{display:inline-block;background:linear-gradient(rgba(28,28,28,.74),rgba(28,28,28,.74)),var(--stone) 0 0/48px;image-rendering:pixelated;border:2px solid #000;box-shadow:inset 2px 2px 0 rgba(255,255,255,.2),inset -2px -2px 0 rgba(0,0,0,.55);padding:6px 16px;margin:0 0 10px;font-size:clamp(20px,3vw,30px);text-shadow:2px 2px 0 #222}
+.hint{color:#ffff55;font-size:22px;animation:blink 1.2s steps(2) infinite;text-shadow:2px 2px 0 #3f3f00}
+@keyframes blink{50%{opacity:.25}}
+.tag{font-size:clamp(10px,1.4vw,13px);color:#ffff55;margin:0 0 12px}
+.logo{position:relative;margin:0 0 34px}
+.logo h1{margin:0;font:clamp(22px,6.4vw,70px)/1.15 "Press Start 2P",monospace;letter-spacing:2px;background:var(--stoneHi) 0 0/clamp(28px,3.4vw,44px);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px #1c1c1c;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #555) drop-shadow(0 3px 0 #2a2a2a) drop-shadow(0 10px 12px rgba(0,0,0,.6))}
+.splash{position:absolute;right:-4%;bottom:-18%;color:#ffff3f;font:clamp(10px,1.5vw,16px) "Press Start 2P",monospace;text-shadow:2px 2px 0 #3f3f00;transform:rotate(-14deg);animation:spl .45s ease-in-out infinite alternate;white-space:nowrap}
+@keyframes spl{to{transform:rotate(-14deg) scale(1.1)}}
+.mcb{position:relative;min-height:44px;padding:10px 20px;color:#e6e6e6;text-shadow:2px 2px 0 #383838;border:2px solid #000;background:linear-gradient(rgba(70,70,70,.5),rgba(70,70,70,.5)),var(--stoneHi) 0 0/32px;image-rendering:pixelated;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.4)}
+.mcb:hover:not(:disabled){outline:2px solid #fff;outline-offset:-2px;color:#ffffa0;background:linear-gradient(rgba(70,90,190,.45),rgba(70,90,190,.45)),var(--stoneHi) 0 0/32px}
+.mcb:disabled{color:#a0a0a0;filter:grayscale(.3) brightness(.85)}
+</style>
+<style>
+.bosses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,3vw,36px);width:min(100%,900px);margin-top:18px}
+.boss{position:relative;height:clamp(170px,30vh,240px);border:0;background:rgba(0,0,0,.4);outline:4px solid #000;box-shadow:inset 4px 4px 0 #555,inset -4px -4px 0 #111;color:#fff}
+.boss .lbl{position:absolute;left:6px;right:6px;bottom:8px;font-size:clamp(17px,2.4vw,24px);line-height:1.05}
+.boss .st{position:absolute;left:0;right:0;top:8px;font-size:18px;color:#ffff55}
+.bone{position:absolute;left:50%;height:10px;background:#e9e4d4;box-shadow:inset 0 -3px 0 #b9b29c;transition:transform .9s cubic-bezier(.3,1.4,.6,1)}
+.bone::before,.bone::after{content:"";position:absolute;top:-4px;width:8px;height:18px;background:#e9e4d4;box-shadow:inset 0 -3px 0 #b9b29c}
+.bone::before{left:-4px}.bone::after{right:-4px}
+.skull{position:absolute;left:50%;width:34px;height:30px;margin-left:-17px;background:#e9e4d4;box-shadow:inset 0 -5px 0 #b9b29c;transition:transform .9s cubic-bezier(.3,1.4,.6,1)}
+.skull::before{content:"";position:absolute;top:10px;left:6px;width:8px;height:8px;background:#222;box-shadow:14px 0 0 #222}
+.boss.dead .lbl{text-decoration:line-through;color:#bbb}
+</style>
+<style>
+.chest{position:relative;width:120px;height:96px;margin:18px auto 8px;border:0;padding:0;background:none}
+.chest .body,.chest .lid{position:absolute;left:0;right:0;background:#9b6a2c var(--plank) 0 0/40px;image-rendering:pixelated;border:5px solid #2e1c0b}
+.chest .body{bottom:0;height:62px}
+.chest .lid{top:4px;height:36px;transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.chest .lock{position:absolute;left:50%;top:26px;width:16px;height:22px;margin-left:-8px;background:#cfcfcf;border:3px solid #2e1c0b;z-index:2;transition:opacity .2s}
+.chest.open .lid{transform:translateY(-20px) rotateX(70deg)}
+.chest.open .lock{opacity:0}
+.visto{margin:14px auto;padding:14px 26px;background:rgba(120,0,0,.55);border:4px solid #000;box-shadow:inset 3px 3px 0 rgba(255,255,255,.2),inset -3px -3px 0 rgba(0,0,0,.5);transform:rotate(-4deg);display:inline-block}
+.visto b{display:block;font-weight:400;font-size:clamp(34px,6vw,64px);color:#ff5555;text-shadow:4px 4px 0 #3f0000;letter-spacing:2px}
+.visto span{display:block;color:#fff;font-size:clamp(16px,2.2vw,24px);text-shadow:2px 2px 0 #000}
+.s.on .visto{animation:stamp .5s cubic-bezier(.3,1.8,.5,1) both .3s}
+@keyframes stamp{from{transform:scale(2.6) rotate(-12deg);opacity:0}to{transform:rotate(-4deg);opacity:1}}
+#projbar .slot.skin{width:clamp(110px,18vw,190px)}
+.slot.skin{width:clamp(78px,11vw,124px);aspect-ratio:3/4;overflow:hidden}
+.slot.skin img{width:100%;height:100%;object-fit:cover;image-rendering:auto;border:3px solid #373737;box-sizing:border-box}
+.slot.skin span{position:absolute;left:3px;right:3px;bottom:3px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;line-height:1.1;padding:2px 3px;text-align:center}
+#hotbar{max-width:min(96vw,1060px);max-height:52vh;overflow:auto}
+.hotbar{display:flex;gap:4px;padding:6px;background:#8b8b8b;outline:4px solid #000;box-shadow:inset 3px 3px 0 #fff6,inset -3px -3px 0 #3336;flex-wrap:wrap;justify-content:center}
+.slot{width:clamp(70px,14vw,120px);aspect-ratio:1;background:#8b8b8b;box-shadow:inset 3px 3px 0 #373737,inset -3px -3px 0 #fff;display:grid;place-items:center;position:relative}
+.slot img{width:58%;image-rendering:pixelated;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.slot.got img{transform:scale(1)}
+.slot span{position:absolute;bottom:3px;left:2px;right:2px;font-size:clamp(14px,1.8vw,19px);line-height:1;color:#fff;text-shadow:2px 2px 0 #3f3f3f;opacity:0;transition:opacity .3s .2s}
+.slot.got span{opacity:1}
+</style>
+<style>
+.lvl{font-size:clamp(48px,12vw,120px);color:var(--xp);text-shadow:5px 5px 0 #1d4a00,0 0 30px rgba(128,255,32,.5);margin:6px 0}
+.confetti{position:fixed;top:-30px;width:22px;height:22px;image-rendering:pixelated;background-size:cover;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
+</style>
+<style>
+#grid{position:fixed;inset:0;display:grid;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr);pointer-events:none;z-index:20}
+#grid i{background-size:100% 100%;image-rendering:pixelated;transform:scale(0);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+#grid i.in{transition:transform .16s steps(3);transform:scale(1)}
+#grid i.out{transition:transform .7s cubic-bezier(.5,0,1,.5);transform:translate(var(--dx),110vh) rotate(var(--rot)) scale(.9)}
+#toast{position:fixed;bottom:60px;right:14px;z-index:40;display:flex;gap:12px;align-items:center;width:min(92vw,360px);padding:10px 14px;background:#212121;border:3px solid #555;outline:3px solid #000;transform:translateX(130%);transition:transform .35s steps(6)}
+#toast.on{transform:none}
+#toast img{width:40px;image-rendering:pixelated}
+#toast b{display:block;color:#ffff55;font:12px "Press Start 2P",monospace;margin-bottom:6px}
+#toast span{font-size:22px;line-height:1.05}
+#bar{position:fixed;left:0;right:0;bottom:0;height:46px;background:#111;display:flex;align-items:center;gap:6px;padding:0 6px;z-index:25}
+#bar .mcb{min-height:38px;padding:0 12px;font-size:20px}
+#xp{flex:1;position:relative;height:14px;background:#222;outline:2px solid #000}
+#xpf{height:100%;width:0;background:var(--xp);box-shadow:inset 0 -4px 0 #4a9a00;transition:width .8s steps(20)}
+#xpl{position:absolute;left:50%;top:-24px;transform:translateX(-50%);color:var(--xp);font:12px "Press Start 2P",monospace;text-shadow:2px 2px 0 #000}
+.orb{position:fixed;width:14px;height:14px;border-radius:2px;background:#c8ff3c;box-shadow:0 0 10px #a0ff20;z-index:35;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.4,.6,1),opacity .7s}
+#note{position:fixed;left:8px;bottom:52px;font-size:15px;color:#fff;opacity:.75;z-index:24;text-shadow:1px 1px 0 #000}
+@media(max-width:600px){#bar .wide{display:none}#bar .mcb{font-size:16px;padding:0 8px}#toast span{font-size:19px}.splash{right:0;bottom:-26%}}
+</style>
+<style>
+.s.story{justify-content:flex-start;padding-top:clamp(14px,4vh,40px)}
+.s.story .low{margin-top:auto}
+.s.story .title{margin-bottom:8px}
+.nameplate{display:inline-block;margin-top:6px;padding:4px 12px;background:rgba(0,0,0,.55);font-size:clamp(18px,2.4vw,24px);color:#e8f7ff;text-shadow:2px 2px 0 #000}
+</style>
+<canvas id="world"></canvas>
+<div id="vig"></div>
+<div id="fade"></div>
+<div id="stage">
+
+<section class="s on" data-scene="rio:menu">
+  <div class="logo"><h1>RETROSPECTIVA<br>2026</h1><span class="splash">Agora sem farda!</span></div>
+  <p class="pill">O ano do Igor, bloco por bloco</p>
+  <p class="hint">Toque em ▶ ou use a seta → para começar</p>
+</section>
+
+<style>
+.frames{display:flex;gap:clamp(10px,3vw,40px);justify-content:center;align-items:flex-start;margin-top:clamp(8px,2vh,20px);width:100%}
+.frame{width:min(25vw,30vh);transform:scale(0) rotate(-25deg);transition:transform .45s cubic-bezier(.3,1.6,.5,1);cursor:pointer}
+.frame.on{transform:rotate(var(--r))}
+.frame .pic{position:relative;aspect-ratio:3/4;padding:clamp(6px,1vw,12px);background:#8a6332 var(--plank) 0 0/32px;image-rendering:pixelated;border:3px solid #2e1c0b;box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 0 0 3px #b9873f}
+.frame img{position:absolute;inset:clamp(6px,1vw,12px);width:calc(100% - 2*clamp(6px,1vw,12px));height:calc(100% - 2*clamp(6px,1vw,12px));object-fit:cover;opacity:0;transition:opacity .6s;image-rendering:auto}
+.frame img.vis{opacity:1}
+.frame .cap{display:inline-block;margin-top:8px;padding:3px 10px;background:rgba(0,0,0,.6);border:2px solid #000;font-size:clamp(16px,2vw,22px)}
+.frame .cap b{color:#ffff55;font-weight:400}
+@media(max-width:600px){.frames{gap:6px}.frame{width:31vw}.frame .cap b{display:none}}
+</style>
+<style>
+.mrow{display:flex;gap:clamp(8px,2vw,28px);justify-content:center;align-items:flex-start;margin-top:clamp(6px,1.5vh,14px);width:100%}
+.mf{position:relative;height:min(52vh,72vw);padding:clamp(5px,.8vw,10px);background:#8a6332 var(--plank) 0 0/32px;image-rendering:pixelated;border:3px solid #2e1c0b;box-shadow:0 12px 26px rgba(0,0,0,.6),inset 0 0 0 3px #b9873f;transform:scale(0) rotate(10deg);transition:transform .5s cubic-bezier(.3,1.6,.5,1);flex:0 1 auto}
+.mf.v{aspect-ratio:9/16}.mf.p{aspect-ratio:3/4}.mf.l{aspect-ratio:4/3}
+.mf.in{transform:rotate(var(--r,-1deg))}
+.mf>img,.mf>video{width:100%;height:100%;object-fit:cover;display:block;background:#000;image-rendering:auto}
+.mf .snd{position:absolute;right:10px;bottom:10px;min-width:40px;min-height:40px;border:2px solid #000;background:rgba(0,0,0,.6);color:#fff;font-size:18px}
+.mcap{margin-top:6px;padding:3px 10px;background:rgba(0,0,0,.6);border:2px solid #000;font-size:clamp(15px,1.8vw,20px)}
+@media(max-width:600px){.mf{height:min(40vh,56vw)}.mrow{gap:5px}}
+</style>
+<section class="s story" data-scene="salon:salon" data-steps="4">
+  <p class="tag px" data-when="5 de janeiro"></p>
+  <h2 class="title px">Salão do Igor</h2>
+  <p class="pill">Missão: transformar a família em Ariana Grande</p>
+  <div class="frames">
+    <div class="frame" style="--r:-3deg"><div class="pic"><img src="photos/mae1.jpg" alt="Mamãe com o rabo de cavalo" class="vis"><img src="photos/mae2.jpg" alt="Mamãe de perfil"></div><span class="cap"><b>Cliente 1:</b> Mamãe</span></div>
+    <div class="frame" style="--r:2deg"><div class="pic"><img src="photos/sogra1.jpg" alt="Minha sogra com o rabo de cavalo" class="vis"><img src="photos/sogra2.jpg" alt="Minha sogra de perfil"></div><span class="cap"><b>Cliente 2:</b> Sogra</span></div>
+    <div class="frame" style="--r:-1.5deg"><div class="pic"><img src="photos/joao1.jpg" alt="Max com rabo de cavalo e chapéu" class="vis"><img src="photos/joao2.jpg" alt="Max segurando o chapéu"><img src="photos/joao3.jpg" alt="Max fazendo pose"></div><span class="cap"><b>Cliente 3:</b> Max</span></div>
+  </div>
+  <p class="hint low" id="salonHint">Toque ▶ para chamar a próxima cliente</p>
+</section>
+
+<style>
+.vframe{margin-top:clamp(6px,1.6vh,16px);height:min(58vh,120vw);aspect-ratio:9/16;padding:clamp(6px,1vw,12px);background:#8a6332 var(--plank) 0 0/32px;image-rendering:pixelated;border:3px solid #2e1c0b;box-shadow:0 12px 28px rgba(0,0,0,.6),inset 0 0 0 3px #b9873f;transform:scale(0) rotate(8deg);transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.s.on .vframe.in{transform:rotate(-1.5deg)}
+.vframe video{width:100%;height:100%;object-fit:cover;display:block;background:#000;image-rendering:auto}
+.vtag{margin-top:8px;padding:3px 10px;background:rgba(0,0,0,.6);border:2px solid #000;font-size:clamp(16px,2vw,22px)}
+</style>
+<section class="s story" data-scene="living:living" data-toast="4 anos de parceria ❤️|heart">
+  <p class="tag px" data-when="15 de janeiro"></p>
+  <h2 class="title px">Nosso 4º ano juntos</h2>
+  <p class="pill">Relembrando o comecinho do maior presente da minha vida</p>
+  <div class="vframe" id="vf4"><video id="vid4" src="videos/inicio2022.mp4" poster="videos/inicio2022.jpg" muted loop playsinline preload="auto"></video></div>
+  <span class="vtag">15 de julho de 2022 ❤️</span>
+</section>
+
+<section class="s story" data-scene="salon:vovo" data-toast="Corte Elba Ramalho com Maria Bethânia desbloqueado|star">
+  <p class="tag px" data-when="19 de janeiro"></p>
+  <h2 class="title px">A vovó chegou em casa</h2>
+  <p class="pill">Depois do susto, ganhei a vovó como moradora… e cliente VIP das minhas técnicas capilares estupefágicas</p>
+  <div class="mrow">
+    <div class="mf p" style="--r:-2deg"><img src="photos/vovo1.jpg" alt="Vovó sorrindo com o cabelo cacheado novo"></div>
+    <div class="mf v" style="--r:1.5deg"><video src="videos/vovo_tranca.mp4" poster="videos/vovo_tranca.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div>
+    <div class="mf v" style="--r:-1deg"><video src="videos/vovo_corte.mp4" poster="videos/vovo_corte.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div>
+  </div>
+</section>
+
+<section class="s story" data-scene="forest:truck" data-steps="13" data-toast="Último ano de farda: modo ginasta ativado|book">
+  <p class="tag px" data-when="23 de fevereiro"></p>
+  <h2 class="title px">Operação Camuflada</h2>
+  <div class="part" data-when="23 de fevereiro">
+    <p class="pill">Começando meu último ano de farda, com brincadeiras bem doidinhas com os amigos a caminho do estande de tiro</p>
+    <div class="mrow"><div class="mf v" style="--r:-2deg"><video src="videos/onibus1.mp4" poster="videos/onibus1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:1.5deg"><video src="videos/onibus2.mp4" poster="videos/onibus2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="5 de maio" data-toast="Turista oficial do QG desbloqueado|cube" hidden>
+    <p class="pill">Fui num evento no trabalho da querida e conheci todas as instalações do estimado QG 🥰🥹</p>
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/qg1.jpg" alt="Selfie com a querida no QG"></div><div class="mf p" style="--r:1.5deg"><img src="photos/qg2.jpg" alt="Igor e a querida em frente às viaturas"></div><div class="mf p" style="--r:-1deg"><img src="photos/qg3.jpg" alt="Igor fazendo joinha na exposição"></div></div>
+  </div>
+  <div class="part" data-when="18 de maio" data-toast="Barbie Igor: edição caminhoneiro desbloqueada|book" hidden>
+    <p class="pill">Mais registros da minha carreira caminhoneiroh. Se existisse a Barbie Bombril, seria a Barbie Igor! 🥰 #profissões</p>
+    <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/onibus3.jpg" alt="O ônibus verde-oliva ao pôr do sol"></div><div class="mf v" style="--r:1.5deg"><video src="videos/motorista_pov.mp4" poster="videos/motorista_pov.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:-1deg"><video src="videos/motorista_fala.mp4" poster="videos/motorista_fala.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="28 de maio" data-toast="Barbie Igor: edição eletricista (8 anos de experiência)|cube" hidden>
+    <p class="pill">Mais uma pra conta da Barbie: habilidade eletricista há 8 anos ⚡</p>
+    <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/ele1.jpg" alt="Igor medindo o quadro de energia com o alicate amperímetro"></div><div class="mf l" style="--r:1.5deg"><img src="photos/ele2.jpg" alt="Igor trabalhando no quadro de energia"></div><div class="mf p" style="--r:-1deg"><img src="photos/ele3.jpg" alt="Medição de 220 volts no disjuntor"></div></div>
+  </div>
+  <div class="part" data-when="2 de julho" data-toast="Esquadrão do almoço reunido|heart" hidden>
+    <p class="pill">Al moso com os friends 🍽️</p>
+    <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/almoco1.jpg" alt="Selfie no carro com os amigos fardados"></div></div>
+  </div>
+  <div class="part" data-when="3 de julho" data-toast="Orgulho de pai: a nova geração de cabos|heart" hidden>
+    <p class="pill">Vendo os meus filhos fazendo curso pra saírem cabo também, meu orgulho 🥹</p>
+    <div class="mrow"><div class="mf v" style="--r:-1.5deg"><img src="photos/cabos1.jpg" alt="Selfie à noite com os alunos do curso de cabo"></div></div>
+  </div>
+  <div class="part" data-when="25 de agosto" data-toast="Despedida da farda: modo pose de capa de revista|book" hidden>
+    <p class="pill">Me despedindo da farda e aproveitando cada domingo no sol de 40° que me dão 🥰</p>
+    <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/farda1.jpg" alt="Igor fardado em frente ao caminhão do 1º BGE"></div><div class="mf p" style="--r:1.5deg"><img src="photos/farda2.jpg" alt="Igor de braços cruzados ao lado do caminhão"></div></div>
+  </div>
+  <div class="part" data-when="25 de agosto" data-toast="Camuflagem facial nível máximo|cube" hidden>
+    <p class="pill">Cara pintada e boina, modo camuflagem total</p>
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/farda3.jpg" alt="Selfie com a cara pintada de camuflagem e boina"></div><div class="mf l" style="--r:1.5deg"><img src="photos/farda4.jpg" alt="Selfie com um amigo, os dois de cara pintada na viatura"></div></div>
+  </div>
+  <div class="part" data-when="26 de agosto" data-toast="Aviso oficial: homem casado é protegido|heart" hidden>
+    <p class="pill">Só um aviso pra quem mexer com homem casado, ok? 🥰</p>
+    <div class="mrow"><div class="mf v" style="--r:-1.5deg"><video src="videos/estande.mp4" poster="videos/estande.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="5 de setembro" data-toast="Desfile nº 109.830 concluído (com muita alegria, só que não)|book" hidden>
+    <p class="pill">Pra enjoar vocês, mais do mesmo: 109.830º desfile na Esplanada. Alegria que não cabe no peito (mentira) 🇧🇷</p>
+    <div class="mrow"><div class="mf l" style="--r:-2deg"><img src="photos/desf1.jpg" alt="Selfie de boina na formação do desfile"></div><div class="mf l" style="--r:1.5deg"><img src="photos/desf2.jpg" alt="Selfie com os colegas no desfile"></div><div class="mf l" style="--r:-1deg"><img src="photos/desf3.jpg" alt="Selfie em grupo antes do desfile na Esplanada"></div></div>
+  </div>
+  <div class="part" data-when="11 de setembro" data-toast="Missão cumprida: meu menino virou cabo|heart" hidden>
+    <p class="pill">Me emocionei vendo meu menino concluir o curso de cabo 🥹 (lembra do curso de julho? Formou!)</p>
+    <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/cabos2.jpg" alt="Igor ao lado do aluno formado segurando o certificado do curso de cabo"></div></div>
+  </div>
+  <div class="part" data-when="6 de outubro" data-toast="TFM em dia: corrida típica de quartel|book" hidden>
+    <p class="pill">Fiz mais algumas atividades típicas de quartel…</p>
+    <div class="mrow"><div class="mf v" style="--r:-1.5deg"><video src="videos/tfm1.mp4" poster="videos/tfm1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:1.5deg"><video src="videos/tfm2.mp4" poster="videos/tfm2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="7 de outubro" data-toast="Marcha de 24 km concluída 🥾|star" hidden>
+    <p class="pill">…e outras nem tanto, como uma marcha de 24 km 🥾</p>
+    <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/marcha1.jpg" alt="Tropa marchando com mochilas na estrada de terra"></div><div class="mf p" style="--r:1.5deg"><img src="photos/marcha2.jpg" alt="Selfie sorrindo durante a marcha ao amanhecer"></div></div>
+  </div>
+  <div class="part" data-when="novembro" data-toast="Hacker militar: o jogo de blocos rodou no robustecido 🤓|cube" hidden>
+    <p class="pill">Nas aventuras caminhonísticas bati perna no cerrado e hackeei um computador robustecido militar do século passado pra rodar o jogo de blocos 🤓</p>
+    <div class="mrow"><div class="mf l" style="--r:-2deg"><img src="photos/cerrado1.jpg" alt="Vista da cabine do caminhão para o lago no cerrado"></div><div class="mf p" style="--r:1.5deg"><img src="photos/hack1.jpg" alt="Computador militar robustecido rodando o jogo de blocos"></div></div>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para a próxima missão</p>
+</section>
+
+<section class="s story" data-scene="expo:feira" data-toast="Guia turístico nerd desbloqueado|cube">
+  <p class="tag px" data-when="7 de março"></p>
+  <h2 class="title px">Feira nerd com o Max</h2>
+  <p class="pill">Levei o Max pra passear. Pra quem não sabe, é o nome artístico do querido, um primor das artes cênicas</p>
+  <div class="mrow">
+    <div class="mf p" style="--r:-2deg"><img src="photos/feira1.jpg" alt="Selfie com o Max na feira"></div>
+    <div class="mf p" style="--r:1.5deg"><img src="photos/feira2.jpg" alt="Igor e Max em frente ao telão"></div>
+    <div class="mf p" style="--r:-1deg"><img src="photos/feira3.jpg" alt="Igor e Max de braços cruzados"></div>
+  </div>
+</section>
+
+<section class="s story" data-scene="living:dog" data-toast="Anjo da guarda de doguinhos desbloqueado|heart">
+  <p class="tag px" data-when="14 de março"></p>
+  <h2 class="title px">O doguinho perdido</h2>
+  <p class="pill">Achei de madrugada na rua: consulta, banho, tosa e procura pelo dono. Ninguém apareceu, fizemos uma doação… e ele fugiu de novo 🫠</p>
+  <div class="mrow">
+    <div class="mf p" style="--r:-2deg"><img src="photos/dog1.jpg" alt="O doguinho preto e branco olhando pra câmera"></div>
+    <div class="mf v" style="--r:1.5deg"><video src="videos/dog.mp4" poster="videos/dog.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div>
+    <div class="mf p" style="--r:-1deg"><img src="photos/dog2.jpg" alt="O doguinho recebendo carinho"></div>
+  </div>
+</section>
+
+<section class="s story" data-scene="party:party" data-toast="Parabéns, Rafael! Aniversariante nível máximo|heart">
+  <p class="tag px" data-when="28 de março"></p>
+  <h2 class="title px">Aniversário do mais mais</h2>
+  <p class="pill">O mais mais é o Rafael 🎂, comemorando com uma parte dos mais mais</p>
+  <div class="mrow">
+    <div class="mf l" style="--r:-1.5deg"><img src="photos/niver1.jpg" alt="Selfie do aniversário com os amigos"></div>
+  </div>
+</section>
+
+<section class="s story" data-scene="forest:run" data-toast="Quase tomei café com Deus pai pessoalmente|star">
+  <p class="tag px" data-when="30 de março"></p>
+  <h2 class="title px">Explorando novas trilhas</h2>
+  <p class="pill">Mais de 8 km no mato. Descida maravilhosa no estilo Bolt do Exército… e, na subida, a reflexão: chega de quadradinho de 8, é hora de consistência</p>
+  <div class="mrow">
+    <div class="mf v" style="--r:-1.5deg"><video src="videos/corrida.mp4" poster="videos/corrida.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div>
+  </div>
+  <span class="mcap">De uniforme de treino do quartel · novos lugares conquistados · resistência +8 km</span>
+</section>
+
+<section class="s story" data-scene="forest:via" data-toast="Fé, caminhada e arco-íris duplo|star">
+  <p class="tag px" data-when="3 de abril"></p>
+  <h2 class="title px">Via Sacra 2026</h2>
+  <p class="pill">Eu, o doctor Dr. Rafa e a cunhada no nosso evento anual 🙏🏻</p>
+  <div class="mrow">
+    <div class="mf l" style="--r:-1.5deg"><img src="photos/via1.jpg" alt="Selfie de Igor, Rafa e a cunhada na caminhada"></div>
+    <div class="mf p" style="--r:1.5deg"><img src="photos/via2.jpg" alt="Arco-íris duplo sobre o público da Via Sacra"></div>
+  </div>
+</section>
+
+<section class="s story" data-scene="living:croche" data-steps="1" data-toast="Habilidade nova: crochê com a deusa suprema|heart">
+  <p class="tag px" data-when="4 de abril"></p>
+  <h2 class="title px">Crochê com Dona Durvalina</h2>
+  <p class="pill">Desbloqueei novas habilidades e novas memórias com minha deusa suprema: aprendi crochê e desenrolei peças com ela!</p>
+  <div class="part" data-when="4 de abril">
+    <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/croche1.jpg" alt="Igor e Dona Durvalina fazendo crochê"></div><div class="mf p" style="--r:1.5deg"><img src="photos/croche2.jpg" alt="A primeira peça redonda de crochê"></div><div class="mf p" style="--r:-1deg"><img src="photos/croche3.jpg" alt="A peça amarela de crochê com babado"></div></div>
+  </div>
+  <div class="part" data-when="4 de abril" hidden>
+    <div class="mrow"><div class="mf l" style="--r:-1deg"><video src="videos/croche_conversa.mp4" poster="videos/croche_conversa.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:1.5deg"><video src="videos/croche_maos.mp4" poster="videos/croche_maos.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para ver os vídeos</p>
+</section>
+
+<section class="s story" data-scene="falls:falls" data-toast="Reconexão com a natureza concluída|star">
+  <p class="tag px" data-when="21 de abril"></p>
+  <h2 class="title px">Salto do Itiquira</h2>
+  <p class="pill">Levei o boy pra ficar descalço numa ilha e fazer uma reconexão com a natureza</p>
+  <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/itiq1.jpg" alt="Selfie com o Rafael na trilha"></div><div class="mf p" style="--r:1.5deg"><img src="photos/itiq2.jpg" alt="Selfie molhada com o Rafael"></div><div class="mf p" style="--r:-1deg"><img src="photos/itiq3.jpg" alt="Igor em frente à cachoeira com arco-íris"></div></div>
+</section>
+
+<section class="s story" data-scene="gym:gym1" data-toast="Fitness por duas semanas desbloqueado|star">
+  <p class="tag px" data-when="28 de abril"></p>
+  <h2 class="title px">Projeto Shape</h2>
+  <p class="pill">O evento trimestral de tentar ser fitness. Consegui por duas semanas… mais pra frente verão que tentei de novo 🥰</p>
+  <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/gym1.jpg" alt="Foto no espelho da academia de camiseta vermelha"></div><div class="mf p" style="--r:1.5deg"><img src="photos/gym2.jpg" alt="Outra foto no espelho da academia"></div><div class="mf p" style="--r:-1deg"><img src="photos/gym3.jpg" alt="Mais uma foto no espelho"></div></div>
+</section>
+
+<section class="s story" data-scene="yard:yard" data-toast="Pai de pet nível máximo|heart">
+  <p class="tag px" data-when="4 de maio"></p>
+  <h2 class="title px">Chico, meu filho perfeito</h2>
+  <p class="pill">Meu shih tzu, que eu gerei, tomando um sol</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/chico1.jpg" alt="Chico no gramado ao pôr do sol"></div><div class="mf p" style="--r:1.5deg"><img src="photos/chico2.jpg" alt="Chico olhando o sol"></div></div>
+</section>
+
+<section class="s story" data-scene="gym:gym2" data-toast="Eu avisei que tentaria de novo|book">
+  <p class="tag px" data-when="14 de maio"></p>
+  <h2 class="title px">Projeto Shape: a missão</h2>
+  <p class="pill">Mais uma tentativa miserável de conseguir um shape (eu avisei que tentaria de novo)</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/gym4.jpg" alt="Foto no espelho de regata de basquete"></div><div class="mf p" style="--r:1.5deg"><img src="photos/gym5.jpg" alt="Foto tremida no espelho"></div></div>
+</section>
+
+<section class="s story" data-scene="salon:sogra" data-toast="Cabeleireiro da família: cliente sogra fidelizada|star">
+  <p class="tag px" data-when="26 de maio"></p>
+  <h2 class="title px">Salão do Igor: a volta</h2>
+  <p class="pill">Cortando o cabelo da sograh ✨ (com o Rafael fiscalizando da cama)</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/sogra3.jpg" alt="Sogra de costas com o cabelo cortado e Rafael na cama"></div><div class="mf p" style="--r:1.5deg"><img src="photos/sogra4.jpg" alt="O corte da sogra visto de perto"></div></div>
+</section>
+
+<section class="s story" data-scene="yard:hoodie" data-toast="Habilidade costureira herdada da Dona Durvalina|heart">
+  <p class="tag px" data-when="7 de junho"></p>
+  <h2 class="title px">Moletom do Chiquinho</h2>
+  <p class="pill">Frio de junho: costurei um moletom com gorro pro meu filho, com as habilidades costureirísticas herdadas da Dona Durvalina</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/chico3.jpg" alt="Chico deitado com o moletom preto de gorro"></div><div class="mf p" style="--r:1.5deg"><img src="photos/chico4.jpg" alt="Chico olhando pra câmera de moletom"></div></div>
+</section>
+
+<section class="s story" data-scene="party:chefe" data-steps="1" data-toast="Missão surpresa concluída em território desconhecido|cube">
+  <p class="tag px" data-when="1 de julho"></p>
+  <h2 class="title px">Surpresa no niver do chefe</h2>
+  <p class="pill">O chefe não mora, se esconde lá onde o vento faz a curva (vulgo Planaltina-GO)</p>
+  <div class="part" data-when="1 de julho">
+    <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/chefe2.jpg" alt="Versão editada da foto, com todos de terno e uma mesa farta"></div></div>
+    <span class="mcap">Expectativa (versão editada)</span>
+  </div>
+  <div class="part" data-when="1 de julho" hidden>
+    <div class="mrow"><div class="mf l" style="--r:1.5deg"><img src="photos/chefe1.jpg" alt="A foto original da surpresa, com o bolo na mesa"></div></div>
+    <span class="mcap">Realidade 😂</span>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para ver a realidade</p>
+</section>
+
+<section class="s story" data-scene="tower:hydro" data-toast="Habilidade Dev desbloqueada 💻|cube">
+  <p class="tag px" data-when="3 de julho"></p>
+  <h2 class="title px">HydroMonitor: modo Dev</h2>
+  <p class="pill">Começando a carreira em TI com meu primeiro projeto. Nunca mais faltou água, ninguém mais sobe na torre e agora a caixa d'água enche pelo celular 😆</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/hydro1.jpg" alt="Tela do HydroMonitor mostrando o reservatório em 56%"></div><div class="mf v" style="--r:1.5deg"><video src="videos/hydro.mp4" poster="videos/hydro.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:-1deg"><img src="photos/hydro2.jpg" alt="A central com o rack de rede e o monitor"></div></div>
+</section>
+
+<section class="s story" data-scene="living:living" data-toast="Charme e carisma servidos diariamente|heart">
+  <p class="tag px" data-when="4 de julho"></p>
+  <h2 class="title px">Mais momentos com o MORE MORE</h2>
+  <p class="pill">Sempre me servindo charme e carisma ❤️</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/more1.jpg" alt="Selfie deitados, fazendo careta"></div><div class="mf v" style="--r:1.5deg"><video src="videos/moremore.mp4" poster="videos/moremore.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:-1deg"><img src="photos/more2.jpg" alt="Selfie com o Rafael na feira ao ar livre"></div></div>
+</section>
+
+<section class="s story" data-scene="gym:gym3" data-toast="Corpo padrão: tentativa nº 3 (falhando com estilo)|book">
+  <p class="tag px" data-when="6 de julho"></p>
+  <h2 class="title px">Projeto Shape 3: o retorno</h2>
+  <p class="pill">AAAAANNDDDD mais uma vez: a estimada tentativa de um corpo padrão (e adivinha? Falhando de novo skskskks)</p>
+  <div class="mrow"><div class="mf v" style="--r:-2deg"><video src="videos/gym3_1.mp4" poster="videos/gym3_1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:1.5deg"><video src="videos/gym3_2.mp4" poster="videos/gym3_2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:-1deg"><video src="videos/gym3_3.mp4" poster="videos/gym3_3.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+</section>
+
+<section class="s story" data-scene="salon:samuel" data-toast="Super hairstylist: reflexo no mini adolescente|star">
+  <p class="tag px" data-when="19 de julho"></p>
+  <h2 class="title px">Reflexo no afilhado</h2>
+  <p class="pill">Usando minha habilidade de super hairstylist pra fazer esse absurdo na moda: reflexo no mini adolescente. Meu afilhado Samuel, meu grude 💛</p>
+  <div class="mrow"><div class="mf v" style="--r:-2deg"><video src="videos/samuel1.mp4" poster="videos/samuel1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:1.5deg"><video src="videos/samuel2.mp4" poster="videos/samuel2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:-1deg"><img src="photos/samuel1.jpg" alt="O resultado: cabelo com reflexo loiro"></div></div>
+</section>
+
+<section class="s story" data-scene="living:living" data-toast="Confeiteiro nível: doce demais até pra mim|book">
+  <p class="tag px" data-when="24 de julho"></p>
+  <h2 class="title px">Operação Cookie</h2>
+  <p class="pill">Tentando fazer cookies: na foto ficou uma delícia, na vida real não aguentei de tão doce 🥹🫠</p>
+  <div class="mrow"><div class="mf v" style="--r:-1.5deg"><img src="photos/cookie1.jpg" alt="Cookies recém-saídos da air fryer"></div><div class="mf v" style="--r:1.5deg"><img src="photos/cookie2.jpg" alt="Cookies partidos ao meio"></div></div>
+  <span class="mcap">Na foto: 10/10 · Na boca: açúcar nível máximo</span>
+</section>
+
+<section class="s story" data-scene="salon:thalya" data-toast="Salão do Igor: madrinha pronta, acabamento impecável|star">
+  <p class="tag px" data-when="25 de julho"></p>
+  <h2 class="title px">Arrumando a madrinha</h2>
+  <p class="pill">Arrumei essa madrinha, vulgo minha afilhada Thalya, sempre comigo o ano todo. Olha esse cuidado, esse acabamento. Senhorrrrr ✨</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/thalya1.jpg" alt="Thalya de vestido preto na escada"></div><div class="mf p" style="--r:1.5deg"><img src="photos/thalya2.jpg" alt="Thalya descendo a escada"></div></div>
+</section>
+
+<section class="s story" data-scene="forest:valley" data-toast="Turista cultural: CCBB desbloqueado|heart">
+  <p class="tag px" data-when="26 de julho"></p>
+  <h2 class="title px">Bistrô da Camila no CCBB</h2>
+  <p class="pill">Apoiando negócio de família no Bistrô da Camila. O MORE MORE levou o Chico Bento (vulgo eu, que não conheço nada) pra conhecer o CCBB. Com ele, até sentar no chão de uma praça é maravilhoso ❤️</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/ccbb1.jpg" alt="Selfie com o Rafael no CCBB à noite"></div><div class="mf p" style="--r:1.5deg"><img src="photos/ccbb2.jpg" alt="Outra selfie com o Rafael, de camiseta do Bistrô"></div></div>
+</section>
+
+<section class="s story" data-scene="expo:feira" data-toast="Habilidade Maker: modelagem e impressão 3D|cube">
+  <p class="tag px" data-when="29 de julho"></p>
+  <h2 class="title px">Modo Maker: impressão 3D</h2>
+  <p class="pill">Pra surpresa de ninguém, mais uma habilidade: agora modelo e imprimo em 3D 🦖</p>
+  <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/p3d1.jpg" alt="Modelagem 3D de um bonequinho no computador"></div><div class="mf v" style="--r:1.5deg"><video src="videos/print3d.mp4" poster="videos/print3d.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:-1deg"><img src="photos/p3d2.jpg" alt="Esqueleto de T-Rex vermelho impresso em 3D"></div></div>
+</section>
+
+<section class="s story" data-scene="party:party" data-steps="1" data-toast="Convidado VIP de casamento nível Beyoncé e Jay-Z|heart">
+  <p class="tag px" data-when="31 de julho"></p>
+  <h2 class="title px">Casamos a diva da enfermagem</h2>
+  <p class="pill">Uma querida, num casamento digno de Beyoncé e Jay-Z 💍</p>
+  <div class="part" data-when="31 de julho">
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/cas1.jpg" alt="Igor e Rafael sob as luzes do casamento"></div><div class="mf v" style="--r:1.5deg"><img src="photos/cas3.jpg" alt="Rafael entrando como padrinho na cerimônia"></div><div class="mf p" style="--r:-1deg"><img src="photos/cas4.jpg" alt="Igor, Rafael e a noiva na pista de dança"></div></div>
+  </div>
+  <div class="part" data-when="31 de julho" data-toast="Little Julia entrou no servidor|star" hidden>
+    <p class="pill">E olha quem apareceu, integrando a nossa cota LGBT: a querida little Julia ✨</p>
+    <div class="mrow"><div class="mf v" style="--r:1.5deg"><img src="photos/cas2.jpg" alt="Selfie do Igor com a Julia na festa"></div></div>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para ver quem apareceu</p>
+</section>
+
+<section class="s story" data-scene="yard:yard" data-steps="1" data-toast="Tatuagem de casal: Chiquinho eternizado|heart">
+  <p class="tag px" data-when="31 de julho"></p>
+  <h2 class="title px">Nossa primeira tattoo de casal</h2>
+  <p class="pill">E de quebra fizemos nossa primeira tatuagem de casal. Senhorrr, o que eu fiz?! Mesmo assim amei, a coisa mais fofa: representando nosso filho, Chiquinho Leandro Souza de Freitas 🐶</p>
+  <div class="part" data-when="31 de julho">
+    <div class="mrow"><div class="mf v" style="--r:-2deg"><video src="videos/tattoo1.mp4" poster="videos/tattoo1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:1.5deg"><video src="videos/tattoo2.mp4" poster="videos/tattoo2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="31 de julho" hidden>
+    <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/tat1.jpg" alt="Rafael fazendo a tatuagem no pulso"></div><div class="mf p" style="--r:1.5deg"><img src="photos/tat2.jpg" alt="Igor fazendo a tatuagem no tornozelo"></div><div class="mf p" style="--r:-1deg"><img src="photos/tat3.jpg" alt="Igor e Rafael abraçados em frente à parede de flores"></div></div>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para ver o resultado</p>
+</section>
+
+<section class="s story" data-scene="living:living" data-toast="Sessão de cinema em família concluída 🍿|star">
+  <p class="tag px" data-when="5 de agosto"></p>
+  <h2 class="title px">Cineminha em família</h2>
+  <p class="pill">Cineminha com a família tradicional brasileira. Até que o filme do Homem-Aranha não foi tão ruim assim 🍿</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/cine1.jpg" alt="Selfie em grupo na saída do cinema"></div></div>
+</section>
+
+<section class="s story" data-scene="party:party" data-toast="Foto oficial de LinkedIn desbloqueada 💼|cube">
+  <p class="tag px" data-when="29 de agosto"></p>
+  <h2 class="title px">Modo LinkedIn ativado</h2>
+  <p class="pill">Do casamento da tia também aproveitamos pra tirar umas fotos pro LinkedIn, neah 💼</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/linkedin1.jpg" alt="Foto de perfil profissional sorrindo"></div><div class="mf p" style="--r:1.5deg"><img src="photos/linkedin2.jpg" alt="Foto profissional com as mãos no bolso"></div></div>
+  <span class="mcap">Aberto a oportunidades em TI 😎</span>
+</section>
+
+<section class="s story" data-scene="party:party" data-toast="Dupla com o afilhado: carisma em dobro|heart">
+  <p class="tag px" data-when="30 de agosto"></p>
+  <h2 class="title px">Meu grude, again</h2>
+  <p class="pill">Samuel sempre representando muito carisma no casamento da tia! 🎤</p>
+  <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/samuel2.jpg" alt="Selfie com o Samuel cantando no microfone"></div><div class="mf v" style="--r:1.5deg"><video src="videos/samuel3.mp4" poster="videos/samuel3.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:-1deg"><img src="photos/samuel3.jpg" alt="Selfie sorrindo com o Samuel"></div></div>
+</section>
+
+<section class="s story" data-scene="forest:valley" data-toast="Sobrevivente: escapei da carreta (não tentem em casa)|book">
+  <p class="tag px" data-when="6 de setembro"></p>
+  <h2 class="title px">Teste técnico na Volvo</h2>
+  <p class="pill">Fazendo uns "testes técnicos" na Volvo pra ver se o motor estava ok… e quase uma carreta me fez de papel. Se não morri, foi manobra 😅</p>
+  <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/volvo1.jpg" alt="Painel do carro à noite marcando alta velocidade"></div><div class="mf v" style="--r:1.5deg"><video src="videos/volvo1.mp4" poster="videos/volvo1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf v" style="--r:-1deg"><video src="videos/volvo2.mp4" poster="videos/volvo2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  <span class="mcap">Lição do ano: o motor estava ok, o coração quase não 🫠</span>
+</section>
+
+<section class="s story" data-scene="forest:valley" data-toast="Noite inteira no servidor com os nerds ⛏️|cube">
+  <p class="tag px" data-when="7 de setembro"></p>
+  <h2 class="title px">Madrugada no mundo dos blocos</h2>
+  <p class="pill">Virando a madrugada em pleno fim de semana, jogando o glorioso jogo de blocos com os nerds com quem eu convivo 🥹</p>
+  <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/mine1.jpg" alt="Selfie com os amigos fazendo joinha, com o jogo aberto no notebook"></div><div class="mf p" style="--r:1.5deg"><img src="photos/mine2.jpg" alt="Amigo jogando no notebook gamer"></div></div>
+  <span class="mcap">Plot twist: esta apresentação inteira é homenagem a essa noite</span>
+</section>
+
+<section class="s story" data-scene="salon:salon" data-steps="1" data-toast="Salão do Igor: modo binário, tudo ou nada 💅|star">
+  <p class="tag px" data-when="13 de setembro"></p>
+  <h2 class="title px">Salão binário: 0 ou 1</h2>
+  <p class="pill">Dei o nome e arrasei neste cabelo. Licença, né? Aqui é binário: 0 ou 1, tudo ou nada 💅🏻✨</p>
+  <div class="part" data-when="13 de setembro">
+    <div class="mrow"><div class="mf v" style="--r:-1.5deg"><video src="videos/binario1.mp4" poster="videos/binario1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div><span class="mcap">0 · antes</span>
+  </div>
+  <div class="part" data-when="13 de setembro" hidden>
+    <div class="mrow"><div class="mf v" style="--r:1.5deg"><video src="videos/binario2.mp4" poster="videos/binario2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div><span class="mcap">1 · depois ✨</span>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para o resultado</p>
+</section>
+
+<section class="s story" data-scene="yard:yard" data-steps="2" data-toast="Família numerosa desbloqueada (o Chico continua o favorito)|heart">
+  <p class="tag px" data-when="21 de setembro"></p>
+  <h2 class="title px">Tivemos 2… ou 3… ou 5 filhos</h2>
+  <p class="pill">Quem falar que é IA é porque tá com inveja. Tamo aqui na terra é pra procriar, não é mesmo? 👶</p>
+  <div class="part" data-when="21 de setembro"><div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/filhos3.jpg" alt="Igor e Rafael com dois filhos"></div></div><span class="mcap">Tivemos 2</span></div>
+  <div class="part" data-when="21 de setembro" hidden><div class="mrow"><div class="mf p" style="--r:1.5deg"><img src="photos/filhos1.jpg" alt="Igor e Rafael com quatro filhos"></div></div><span class="mcap">Ou 4</span></div>
+  <div class="part" data-when="21 de setembro" hidden><div class="mrow"><div class="mf p" style="--r:-1deg"><img src="photos/filhos2.jpg" alt="Igor e Rafael com seis filhos, incluindo um bebê"></div></div><span class="mcap">Ou 5… ou 6, perdemos a conta</span></div>
+  <p class="hint low" data-parthint>Toque ▶ pra família crescer</p>
+</section>
+
+<section class="s story" data-scene="yard:yard" data-toast="Resgatador oficial de passarinhos 🐦|heart">
+  <p class="tag px" data-when="23 de setembro"></p>
+  <h2 class="title px">O passarinho desorientado</h2>
+  <p class="pill">Salvei esse fofo que bateu na minha janela e ficou desorientado de manhã cedo 🐦</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/passaro1.jpg" alt="Passarinho pousado na mão do Igor"></div><div class="mf p" style="--r:1.5deg"><img src="photos/passaro2.jpg" alt="Passarinho de frente, na palma da mão"></div></div>
+</section>
+
+<section class="s story" data-scene="forest:valley" data-toast="Visto negado: tentar de novo no próximo mapa 🛂|book">
+  <p class="tag px" data-when="setembro"></p>
+  <h2 class="title px">Missão internacional… falhou</h2>
+  <p class="pill">Setembro também teve derrota: meu visto foi negado 🥲</p>
+  <div class="visto px"><b>VISTO NEGADO</b><span>Você morreu… mas tem respawn</span></div>
+  <p class="pill low">Faz parte do jogo. O passaporte fica no inventário pra próxima tentativa ✈️</p>
+</section>
+
+<section class="s story" data-scene="salon:thalya" data-toast="Salão do Igor: noiva maravilhosa entregue 👰|star">
+  <p class="tag px" data-when="17 de outubro"></p>
+  <h2 class="title px">Mais uma noiva by Igor</h2>
+  <p class="pill">Fiz uma nova noiva maravilhosaaa 👰✨</p>
+  <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/noiva1.jpg" alt="Noiva sorrindo no carro com buquê de lírios"></div></div>
+</section>
+
+<section class="s story" data-scene="salon:salon" data-steps="1" data-toast="Liso absurdo nível profissional 💁🏻‍♂️|star">
+  <p class="tag px" data-when="1 de novembro"></p>
+  <h2 class="title px">Mais um absurdo de liso</h2>
+  <p class="pill">Fiz mais esse absurdo de liso. Licença, né, mores 💁🏻‍♂️</p>
+  <div class="part" data-when="1 de novembro"><div class="mrow"><div class="mf v" style="--r:-1.5deg"><video src="videos/liso_antes.mp4" poster="videos/liso_antes.jpg" muted loop playsinline preload="metadata"></video></div></div><span class="mcap">Antes</span></div>
+  <div class="part" data-when="1 de novembro" hidden><div class="mrow"><div class="mf v" style="--r:1.5deg"><video src="videos/liso_depois.mp4" poster="videos/liso_depois.jpg" muted loop playsinline preload="metadata"></video></div></div><span class="mcap">Depois ✨</span></div>
+  <p class="hint low" data-parthint>Toque ▶ para o resultado</p>
+</section>
+
+<section class="s story" data-scene="party:party" data-steps="1" data-toast="Celebridade do baile de gala da medicina ✨|star">
+  <p class="tag px" data-when="13 de novembro"></p>
+  <h2 class="title px">Baile de gala do Dr. Rafa</h2>
+  <p class="pill">Nosso 50% médico em seu requintado baile de gala. Me senti celebridade! 🩺✨</p>
+  <div class="part" data-when="13 de novembro">
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/gala4.jpg" alt="Igor e Rafael no painel do baile de gala"></div><div class="mf p" style="--r:1.5deg"><img src="photos/gala5.jpg" alt="Igor e Rafael de terno no tapete vermelho"></div><div class="mf l" style="--r:-1deg"><img src="photos/gala1.jpg" alt="Selfie com os amigos no baile"></div></div>
+  </div>
+  <div class="part" data-when="13 de novembro" hidden>
+    <div class="mrow"><div class="mf v" style="--r:-1.5deg"><video src="videos/gala1.mp4" poster="videos/gala1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:1.5deg"><img src="photos/gala3.jpg" alt="Selfie em grupo no salão do baile"></div><div class="mf l" style="--r:-1deg"><video src="videos/gala2.mp4" poster="videos/gala2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para a pista de dança</p>
+</section>
+
+<section class="s story" data-scene="rio:menu" data-steps="2" data-toast="Turista no Rio com guia nativo ❤️|heart">
+  <p class="tag px" data-when="19 de novembro"></p>
+  <h2 class="title px">Rio de Janeiro com meu amor</h2>
+  <p class="pill">Levei meu amor pra passear de novo no estado favorito dele. Chia igual nativo, amooh 🌴</p>
+  <div class="part" data-when="19 de novembro">
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/rio_aviao.jpg" alt="Selfie no avião a caminho do Rio"></div><div class="mf p" style="--r:1.5deg"><img src="photos/rio_urca.jpg" alt="Selfie no alto com a baía de Guanabara ao fundo"></div><div class="mf l" style="--r:-1deg"><video src="videos/rio1.mp4" poster="videos/rio1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+    <span class="mcap">Partiu Pão de Açúcar 🚡</span>
+  </div>
+  <div class="part" data-when="19 de novembro" hidden>
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/rio_bond.jpg" alt="Rafael na janela de um painel de bondinho"></div><div class="mf p" style="--r:1.5deg"><img src="photos/rio_pao2.jpg" alt="Rafael de braços abertos no mirante"></div><div class="mf v" style="--r:-1deg"><video src="videos/rio2.mp4" poster="videos/rio2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="19 de novembro" hidden>
+    <div class="mrow"><div class="mf l" style="--r:-1.5deg"><img src="photos/rio_cristo2.jpg" alt="Igor e Rafael em frente ao Cristo Redentor"></div><div class="mf p" style="--r:1.5deg"><img src="photos/rio_cristo1.jpg" alt="Selfie segurando os braços do Cristo"></div><div class="mf p" style="--r:-1deg"><img src="photos/rio_sushi2.jpg" alt="Rodízio de sushi"></div></div>
+    <span class="mcap">E fechando com sushi, porque ninguém é de ferro 🍣</span>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para continuar o passeio</p>
+</section>
+
+<section class="s story" data-scene="arena:show" data-steps="2" data-toast="Sonho de 12 anos realizado: show da maior 🎄😭|star">
+  <p class="tag px" data-when="21 de novembro"></p>
+  <h2 class="title px">O momento mais esperado do ano</h2>
+  <p class="pill">Mais de 12 anos sonhando e, do lado do meu baby, realizei. O melhor presente de Natal que eu podia receber. Nunca vou esquecer o tanto que chorei 🥹</p>
+  <div class="part" data-when="21 de novembro">
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/show_selfie.jpg" alt="Selfie de Igor e Rafael na pista do show"></div><div class="mf l" style="--r:1.5deg"><video src="videos/palco.mp4" poster="videos/palco.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:-1deg"><img src="photos/show_casal.jpg" alt="Igor e Rafael na grade com o palco de Natal atrás"></div></div>
+    <span class="mcap">Grade conquistada depois de mais de 6 horas no sol e no calor</span>
+  </div>
+  <div class="part" data-when="21 de novembro" data-toast="Staff do ano: o namorado que filmou tudo 🎥❤️|heart" hidden>
+    <div class="mrow"><div class="mf v" style="--r:-1.5deg"><video src="videos/show1.mp4" poster="videos/show1.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:1.5deg"><img src="photos/show_copo.jpg" alt="Rafael na grade mostrando o copo do show"></div><div class="mf v" style="--r:-1deg"><video src="videos/show2.mp4" poster="videos/show2.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+    <span class="mcap">Agradecimento à parte pro meu staff: filmou, pegou sol, esperou comigo e pegou grade. Se isso não é amor, eu não sei o que é 😭</span>
+  </div>
+  <div class="part" data-when="21 de novembro" data-toast="Tchau mais emocionante da história 👋😭|heart" hidden>
+    <div class="mrow"><div class="mf v" style="--r:0deg"><video src="videos/show3.mp4" poster="videos/show3.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+    <span class="mcap">E o tchau dela pra gente, que me desce lágrimas toda vez que eu vejo 👋</span>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ (prepara o lencinho)</p>
+</section>
+
+<section class="s story" data-scene="rio:menu" data-steps="2" data-toast="Rio, a gente ama você demais ❤️🥹|heart">
+  <p class="tag px" data-when="22 de novembro"></p>
+  <h2 class="title px">Rio, parte 2: despedida</h2>
+  <div class="part" data-when="22 de novembro" data-toast="Bobes na cabeça, homenagem no coração 🌀|star">
+    <p class="pill">Visitamos o memorial do maior humorista que tivemos em terra</p>
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/memo1.jpg" alt="Igor de bobes e robe florido no cenário do memorial"></div><div class="mf p" style="--r:1.5deg"><img src="photos/memo2.jpg" alt="Rafael de bobes e robe florido no mesmo cenário"></div></div>
+  </div>
+  <div class="part" data-when="22 de novembro" data-toast="Duas no buteco treme treme 🍺|star" hidden>
+    <p class="pill">Tomei duas no buteco Treme Treme com meu love 😏</p>
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/buteco1.jpg" alt="Igor tomando cerveja no bar"></div><div class="mf v" style="--r:1deg"><video src="videos/buteco.mp4" poster="videos/buteco.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div><div class="mf p" style="--r:-1deg"><img src="photos/buteco2.jpg" alt="Rafael tomando cerveja na calçada"></div></div>
+  </div>
+  <div class="part" data-when="23 de novembro" hidden>
+    <p class="pill">Um beijo, Rio! Amamos você demaissss ❤️🥹❤️</p>
+    <div class="mrow"><div class="mf l" style="--r:0deg"><img src="photos/praia.jpg" alt="Selfie de Igor e Rafael na areia com o mar atrás"></div></div>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para o próximo rolê</p>
+</section>
+
+<section class="s story" data-scene="clinic:clinic" data-steps="1" data-toast="Projeto do ano: OSCE Live 3D no ar 🩺💻|cube">
+  <p class="tag px" data-when="29 de novembro"></p>
+  <h2 class="title px">Skin Barbie desenvolvedora: OSCE Live 3D</h2>
+  <p class="pill">Fechando os projetos do ano: a pedido do love, desenvolvi o OSCE 3D pra ele e as amigas praticarem atendimento ao vivo e treinarem pra prova</p>
+  <div class="part" data-when="29 de novembro">
+    <div class="mrow"><div class="mf p" style="--r:-2deg"><img src="photos/osce1.jpg" alt="Tela de entrada do OSCE Live 3D com acesso de estudante e professor"></div><div class="mf v" style="--r:1.5deg"><video src="videos/osce.mp4" poster="videos/osce.jpg" muted loop playsinline preload="metadata"></video><button class="snd" aria-label="Ligar o som do vídeo">🔇</button></div></div>
+  </div>
+  <div class="part" data-when="29 de novembro" data-toast="Horizontes abertos: dev de verdade 🚀|cube" hidden>
+    <div class="mrow"><div class="mf l" style="--r:-1deg"><img src="photos/osce2.jpg" alt="Ficha de avaliação com 28,5 de 30 pontos"></div></div>
+    <span class="mcap">O negócio tomou uma proporção e me abriu horizontes que eu nem esperava. Obrigado, amor, e aos meio doctors 🩺</span>
+  </div>
+  <p class="hint low" data-parthint>Toque ▶ para ver o resultado</p>
+</section>
+
+<section class="s cave" data-scene="">
+  <p class="tag px">Bônus</p>
+  <h2 class="title px">Chefões do ano</h2>
+  <p class="pill">Toque em cada um para desmontar</p>
+  <div class="bosses" id="bosses"></div>
+</section>
+
+<section class="s" data-scene="forest:valley">
+  <p class="tag px">Bônus</p>
+  <h2 class="title px">Guarda-roupa de skins</h2>
+  <p class="pill">As várias Barbies que eu fui em 2026 💅</p>
+  <button class="chest" id="chest" aria-label="Abrir o baú"><div class="body"></div><div class="lid"></div><div class="lock"></div></button>
+  <p class="hint" id="chestHint">Toque no baú</p>
+  <div class="hotbar" id="hotbar"></div>
+</section>
+
+<section class="s" data-scene="tower:hydro">
+  <p class="tag px">Bônus</p>
+  <h2 class="title px">Projetos de 2026</h2>
+  <p class="pill">O que eu construí este ano</p>
+  <div class="hotbar" id="projbar"></div>
+</section>
+
+
+
+<style>
+.adv{width:min(100%,1100px);max-height:58vh;overflow:auto;margin-top:10px;padding:12px;background:linear-gradient(rgba(20,20,20,.82),rgba(20,20,20,.82)),var(--stone) 0 0/48px;image-rendering:pixelated;border:3px solid #000;box-shadow:inset 3px 3px 0 rgba(255,255,255,.15),inset -3px -3px 0 rgba(0,0,0,.6);display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.at{display:flex;gap:10px;align-items:center;padding:6px 8px;background:#2a2a2a;border:2px solid #000;box-shadow:inset 2px 2px 0 #555;text-align:left;opacity:0;transform:scale(.6);transition:transform .25s cubic-bezier(.3,1.7,.5,1),opacity .2s}
+.at.on{opacity:1;transform:none}
+.at i{flex:none;width:40px;height:40px;display:grid;place-items:center;background:#c6a24a;border:2px solid #000;box-shadow:inset 2px 2px 0 #ffe08a,inset -2px -2px 0 #7a5a1a}
+.at i img{width:28px;image-rendering:pixelated}
+.at b{display:block;font-weight:400;font-size:16px;line-height:1.1;color:#fff}
+.at small{display:block;color:#ffff55;font-size:13px;margin-top:2px}
+.advc{margin-top:6px;font-size:20px;color:#80ff20;text-shadow:2px 2px 0 #000}
+@media(max-width:600px){.adv{grid-template-columns:minmax(0,1fr);max-height:52vh}}
+</style>
+<section class="s" data-scene="forest:valley" id="advSlide">
+  <p class="tag px">Resumo do ano</p>
+  <h2 class="title px">Conquistas de 2026</h2>
+  <div class="adv" id="adv"></div>
+  <p class="advc" id="advc"></p>
+</section>
+
+<section class="s" data-scene="rio:final">
+  <p class="tag px">Fim de jogo… por enquanto</p>
+  <h2 class="title px">Subi de nível</h2>
+  <p class="pill">Obrigado a todo mundo que esteve comigo em 2026, inclusive o Chico 🐶👋</p>
+  <div class="lvl px" id="lvl">0</div>
+  <p class="pill">Próximo mapa: 2027</p>
+  <button class="mcb" id="lvlBtn" style="font-size:24px;margin-top:8px">Coletar XP do ano</button>
+</section>
+
+</div>
+<div id="grid"></div>
+<div id="toast" role="status"><img id="toastImg" alt=""><div><b>Conquista desbloqueada!</b><span id="toastTxt"></span></div></div>
+<div id="note"></div>
+<div id="bar">
+  <button class="mcb" id="prev" aria-label="Slide anterior">◀</button>
+  <button class="mcb" id="next" aria-label="Próximo slide">▶</button>
+  <div id="xp"><div id="xpf"></div><span id="xpl"></span></div>
+  <button class="mcb" id="mus">Música: ligada</button>
+  <label class="mcb wide" id="mfl" style="display:flex;align-items:center;cursor:pointer">Sua música<input type="file" id="mfile" accept="audio/*" hidden></label>
+  <button class="mcb" id="snd">Efeitos: ligados</button>
+  <button class="mcb wide" id="fs">Tela cheia</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= texturas 16x16 pixel a pixel ================= */
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R0=rng(2026),rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+/* ruído de valor global */
+const PERM=(()=>{const r=rng(7),p=new Float32Array(512*512);for(let i=0;i<p.length;i++)p[i]=r();return p})();
+const sm=t=>t*t*(3-2*t);
+function vn(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=sm(x-xi),zf=sm(z-zi);
+  const h=(a,b)=>PERM[((a&511)*512+(b&511))];
+  const a=h(xi,zi),b=h(xi+1,zi),c=h(xi,zi+1),d=h(xi+1,zi+1);return a+(b-a)*xf+(c-a)*zf+(a-b-c+d)*xf*zf}
+function fbm(x,z,o){let s=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){s+=vn(x*f,z*f)*a;n+=a;a*=.5;f*=2}return s/n}
+
+const P={
+  dirt:['#866043','#79553a','#8f6748','#6c4c33','#9b7653','#79553a'],
+  grass:['#5d9b37','#67a83f','#4f8a2e','#74b24c','#5a9234','#62a03a'],
+  stone:['#7f7f7f','#767676','#878787','#7a7a7a','#8e8e8e','#717171'],
+  stoneHi:['#a8a8a8','#9c9c9c','#b4b4b4','#a2a2a2','#bdbdbd','#959595'],
+  sand:['#e3d8a6','#d8cc94','#ebe1b2','#d2c48a','#e0d49e'],
+  water:['#2f6fd8','#3a7ee6','#3474dc','#2b64c8'],
+  bark:['#6b5130','#5a4326','#7a5d38','#4d3820'],
+  ring:['#b8955f','#a88754','#c29f69','#987a48'],
+  leaf:['#3f7f24','#4a8f2c','#356b1d','#5aa036','#2f6219'],
+  snow:['#f4f8fb','#e8eef4','#ffffff','#dde6ee'],
+  plank:['#a0773f','#9a7139','#ad8449','#8f6833'],
+  path:['#9b7b4a','#8d6f42','#a8875a','#7f6438','#94744a'],
+  granite:['#9c958a','#8e877c','#a8a196','#827b70','#b1aba0','#958e82'],
+  jungle:['#2e6b1f','#3a7d26','#24561a','#447f2c','#336f22'],
+  asphalt:['#3a3a3c','#333335','#424245','#2e2e30'],
+  wallW:['#ece7dc','#e2dccf','#f2ede3'],
+  wallC:['#e9c79a','#dfbb8e','#f0d2a8'],
+  palm:['#8a6d44','#7c613b','#97794e'],
+  pleaf:['#4f9a2e','#5fae36','#3f8424','#6abb3e'],
+  brick:['#9a4a3a','#8c4033','#a65444'],
+  lamp:['#f8d36b','#ffe58a','#e9b94b','#fff2b0']
+};
+const WOOL={woolR:['#b02e26','#a1271f','#bd3a30'],woolY:['#f9c62e','#eab51f','#fbd34a'],woolB:['#3c44aa','#343c9c','#4750b8'],woolG:['#5e7c16','#54700f','#6a8a1e']};
+function tile(kind){
+  const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d'),r=R0;
+  const put=(i,y,col)=>{x.fillStyle=col;x.fillRect(i,y,1,1)};
+  for(let y=0;y<16;y++)for(let i=0;i<16;i++){
+    let col;
+    switch(kind){
+      case 'grassTop':col=pick(r,P.grass);break;
+      case 'grassSide':{const drip=(i*7%5)+((i*3)%3);col=y<2+(drip%3)||(y<5&&r()<.25)?pick(r,P.grass):pick(r,P.dirt);break}
+      case 'snowSide':{const d=(i*5%4);col=y<3+d%2||(y<5&&r()<.2)?pick(r,P.snow):pick(r,P.dirt);break}
+      case 'stone':case 'stoneHi':col=pick(r,P[kind]);if(r()<.08)col=kind==='stone'?'#5e5e5e':'#888';break;
+      case 'logSide':col=P.bark[(i+(y*3>>3)+(r()<.25?1:0))%4];if(i%5===0)col='#4a361e';break;
+      case 'logTop':{const d=Math.max(Math.abs(i-7.5),Math.abs(y-7.5));col=d>6.5?pick(r,P.bark):P.ring[Math.floor(d)%2+(r()<.3?2:0)];break}
+      case 'leaf':col=r()<.2?null:pick(r,P.leaf);break;
+      case 'water':col=P.water[(y+(i>>2)+(r()<.2?1:0))%4];if(r()<.04)col='#8fb8ff';break;
+      case 'tallgrass':{const top=3+((i*11)%9);col=(y>=top&&i>0&&i<15&&(i%2===0||r()<.35))?pick(r,['#4f8a2e','#5d9b37','#3f7a22','#6aa84f']):null;break}
+      case 'flowerR':case 'flowerY':{
+        const pet=kind==='flowerR'?['#d92b2b','#b81e1e','#e84a3a']:['#f3d33a','#e0b81c','#f7e06a'],mid=kind==='flowerR'?'#ffd23a':'#b8861c';
+        if((i===7||i===8)&&y>=8)col=y%3?'#3f7f24':'#4f9a2e';
+        else if(y===11&&(i===5||i===6||i===9||i===10))col='#4f9a2e';
+        else{const d=Math.abs(i-7.5)+Math.abs(y-5);if(d<3.6)col=d<1.3?mid:pick(r,pet)}break}
+      case 'plank':col=y%4===3?'#6e4f26':pick(r,P.plank);if(((y>>2)%2?i===11:i===4)&&y%4!==3)col='#7a5a2c';break;
+      case 'path':col=pick(r,P.path);if(r()<.05)col='#6f8a3a';break;
+      case 'granite':col=pick(r,P.granite);if((y*3+((i*7)%5))%9===0)col='#77706a';break;
+      case 'jungle':col=pick(r,P.jungle);if(r()<.06)col='#1d4512';break;
+      case 'calcW':col=(i%8===0||y%8===0)?'#cfccc4':pick(r,['#eeede8','#e4e2db','#f6f5f1']);break;
+      case 'calcB':col=(i%8===0||y%8===0)?'#4a4a4a':pick(r,['#262626','#303030','#1e1e1e']);break;
+      case 'asphalt':col=pick(r,P.asphalt);if(r()<.05)col='#55555a';break;
+      case 'wallW':case 'wallC':col=y%4===3?(kind==='wallW'?'#cfc8b8':'#c9a679'):pick(r,P[kind]);break;
+      case 'brick':{const row=y>>2,off=row%2?4:0;col=(y%4===3||(i+off)%8===7)?'#c9c0b0':pick(r,P.brick);break}
+      case 'window':{const fr=i===0||y===0||i===15||y===15||i===7||y===7;col=fr?'#5d5d5d':((i+y)%11<2?'#d6ecff':pick(r,['#7fb4d9','#6aa3cc','#8cc0e3']));break}
+      case 'palmLog':col=y%4===0?'#6a5232':pick(r,P.palm);if(i===0||i===15)col='#6a5232';break;
+      case 'palmLeaf':col=(r()<.22||(i+y)%7===0)?null:pick(r,P.pleaf);break;
+      case 'woolR':case 'woolY':case 'woolB':case 'woolG':col=pick(r,WOOL[kind]);if(r()<.08)col='#00000022';break;
+      case 'cakeSide':col=y<4?(y===3&&i%3===0?'#f6f6f6':'#fbfbfb'):y===8?'#c8323a':pick(r,['#d9a35b','#cf9850','#e0ac66']);break;
+      case 'cakeTop':col=(i%5===2&&y%5===2)?'#c8323a':pick(r,['#fbfbfb','#f3f3f3','#ffffff']);break;
+      case 'lamp':col=pick(r,P.lamp);if(r()<.1)col='#b58a2e';break;
+      case 'tile':col=(i===15||y===15)?'#c4cbd0':pick(r,['#eef2f4','#e6ebee','#f4f7f8']);break;
+      default:col=pick(r,P[kind]||P.stone);
+    }
+    if(col)put(i,y,col);
+  }
+  return c;
+}
+const ORDER=['grassTop','grassSide','dirt','stone','sand','water','logSide','logTop','leaf','snow','snowSide','stoneHi','plank','tallgrass','flowerR','flowerY',
+  'path','granite','jungle','calcW','calcB','asphalt','wallW','wallC','window','palmLog','palmLeaf','brick','woolR','woolY','woolB','woolG','cakeSide','cakeTop','lamp','tile'];
+const TILE={},IDX={};ORDER.forEach((k,i)=>{TILE[k]=tile(k);IDX[k]=i});
+const URL_={};for(const k of ORDER)URL_[k]=TILE[k].toDataURL();
+const rs=document.documentElement.style;
+rs.setProperty('--stone',`url(${URL_.stone})`);rs.setProperty('--stoneHi',`url(${URL_.stoneHi})`);
+rs.setProperty('--plank',`url(${URL_.plank})`);rs.setProperty('--logS',`url(${URL_.logSide})`);
+
+function sprite(rows,pal){
+  const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');
+  rows.forEach((row,y)=>[...row].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,y,1,1)}}));
+  return c.toDataURL();
+}
+const ICONS={
+  drop:sprite(["...aa...","..abba..",".abbbba.",".abcbba.","abcbbbba","abbbbbba",".abbbba.","..aaaa.."],{a:'#1d3f9e',b:'#3f76e4',c:'#bfe0ff'}),
+  house:sprite(["...aa...","..abba..",".abbbba.","abbbbbba",".cccccc.",".cdcced.",".cdccdd.",".cccccc."],{a:'#5a1d1d',b:'#b33a2a',c:'#c9a26b',d:'#3b2410',e:'#9fd3ff'}),
+  heart:sprite([".aa..aa.","abbaabba","abcbbbba","abbbbbba",".abbbba.","..abba..","...aa...","........"],{a:'#5a0f0f',b:'#e0332b',c:'#ffb3ad'}),
+  cube:sprite(["...aa...",".aabbaa.","abbbbbba","acbbbbda","acccddda","acccddda",".accdda.","...aa..."],{a:'#123',b:'#7fe0c8',c:'#3aa58c',d:'#1f6e5d'}),
+  book:sprite(["aaaaaa..","abbbbca.","abddbca.","abbbbca.","abddbca.","abbbbca.","aaaaaaa.","........"],{a:'#3b2410',b:'#f3e6c4',c:'#8a2b2b',d:'#777'}),
+  cross:sprite(["..aaaa..","..abba..","aaabbaaa","abbbbbba","abbbbbba","aaabbaaa","..abba..","..aaaa.."],{a:'#7a1010',b:'#e23a3a'}),
+  star:sprite(["...aa...","...ab...","aaabbaaa",".abbbba.","..abba..",".abaaba.",".aa..aa.","........"],{a:'#a87a10',b:'#ffd84a'})
+};
+
+/* ================= mundo 3D ================= */
+const W3={ok:false,setSlide(){}};
+try{ if(window.THREE) buildEngine(); }catch(e){console.warn(e)}
+function buildEngine(){
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+/* atlas 8x8 */
+const atlas=document.createElement('canvas');atlas.width=atlas.height=128;const ax=atlas.getContext('2d');
+ORDER.forEach((k,i)=>ax.drawImage(TILE[k],(i%8)*16,(i>>3)*16));
+const tex=new THREE.CanvasTexture(atlas);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;
+/* blocos: id → lado topo base tipo */
+const BDEF=[null,'grassSide grassTop dirt o','dirt dirt dirt o','stone stone stone o','sand sand sand o','water water water w','logSide logTop logTop o','leaf leaf leaf l',
+ 'snowSide snow dirt o','dirt path dirt o','granite granite granite o','jungle jungle dirt o','calcW calcW stone o','calcB calcB stone o','asphalt asphalt stone o',
+ 'wallW stoneHi wallW o','window window window o','palmLog logTop logTop o','palmLeaf palmLeaf palmLeaf l','brick brick brick o',
+ 'woolR woolR woolR o','woolY woolY woolY o','woolB woolB woolB o','woolG woolG woolG o','plank plank plank o','snow snow snow o','cakeSide cakeTop plank o',
+ 'lamp lamp lamp o','wallC stoneHi wallC o','tile tile tile o','stoneHi stoneHi stoneHi o'];
+const BL=BDEF.map(d=>{if(!d)return null;const[s,t,b,k]=d.split(' ');return{s:IDX[s],t:IDX[t],b:IDX[b],k}});
+const B={GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,SNOWG:8,PATH:9,GRANITE:10,JUNGLE:11,CALW:12,CALB:13,ASPH:14,WALLW:15,WIN:16,PALM:17,PLEAF:18,BRICK:19,
+  WR:20,WY:21,WB:22,WG:23,PLANK:24,SNOW:25,CAKE:26,LAMP:27,WALLC:28,TILE:29,STONEHI:30};
+
+const U={time:{value:0}};
+function wave(m,code){m.onBeforeCompile=sh=>{sh.uniforms.uTime=U.time;sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+code)}}
+const mO=new THREE.MeshBasicMaterial({map:tex,vertexColors:true});
+const mL=new THREE.MeshBasicMaterial({map:tex,vertexColors:true,alphaTest:.5,side:THREE.DoubleSide});
+wave(mL,'float k=sin(uTime*1.6+position.x*.45+position.z*.3);transformed.x+=k*.08*(1.+sin(position.y*.8));transformed.z+=cos(uTime*1.25+position.z*.5+position.y*.6)*.06;');
+const mW=new THREE.MeshBasicMaterial({map:tex,vertexColors:true,transparent:true,opacity:.8,depthWrite:false});
+wave(mW,'transformed.y+=sin(uTime*1.3+position.x*.7+position.z*.5)*.05;');
+const BLOCKMATS=[mO,mL,mW];
+
+function grid(W,H,D){const v=new Uint8Array(W*H*D);const I=(x,y,z)=>x+W*(z+D*y);
+  return{W,H,D,v,plants:[],oob:255,I,
+    set(x,y,z,id){if(x>=0&&y>=0&&z>=0&&x<W&&y<H&&z<D)v[I(x,y,z)]=id},
+    get(x,y,z){return(x>=0&&y>=0&&z>=0&&x<W&&y<H&&z<D)?v[I(x,y,z)]:0}}}
+const FACES=[
+  {d:[-1,0,0],c:[[0,1,0,0,1],[0,0,0,0,0],[0,1,1,1,1],[0,0,1,1,0]],s:.78},
+  {d:[1,0,0],c:[[1,1,1,0,1],[1,0,1,0,0],[1,1,0,1,1],[1,0,0,1,0]],s:.78},
+  {d:[0,-1,0],c:[[1,0,1,1,0],[0,0,1,0,0],[1,0,0,1,1],[0,0,0,0,1]],s:.5},
+  {d:[0,1,0],c:[[0,1,1,1,1],[1,1,1,0,1],[0,1,0,1,0],[1,1,0,0,0]],s:1},
+  {d:[0,0,-1],c:[[1,0,0,0,0],[0,0,0,1,0],[1,1,0,0,1],[0,1,0,1,1]],s:.64},
+  {d:[0,0,1],c:[[0,0,1,0,0],[1,0,1,1,0],[0,1,1,0,1],[1,1,1,1,1]],s:.64}];
+const AO=[.48,.66,.83,1];
+function meshGrid(G){
+  const{W,H,D,v,I}=G;
+  const get=(x,y,z)=>y<0?3:y>=H?0:(x<0||z<0||x>=W||z>=D)?G.oob:v[I(x,y,z)];
+  const opaque=id=>id===255||(id&&BL[id].k==='o');
+  const solid=id=>id===255||(id&&BL[id].k!=='w');
+  const bufs=[0,1,2].map(()=>({p:[],u:[],c:[],i:[]}));
+  for(let y=0;y<H;y++)for(let z=0;z<D;z++)for(let x=0;x<W;x++){
+    const id=v[I(x,y,z)];if(!id)continue;
+    const bd=BL[id],b=bufs[bd.k==='o'?0:bd.k==='l'?1:2];
+    for(let f=0;f<6;f++){
+      const F=FACES[f],n=get(x+F.d[0],y+F.d[1],z+F.d[2]);
+      if(bd.k==='w'?n!==0:opaque(n))continue;
+      const t=f===3?bd.t:f===2?bd.b:bd.s,col=t%8,row=t>>3,base=b.p.length/3;
+      const axes=[0,1,2].filter(a=>F.d[a]===0),aos=[];
+      for(const c of F.c){
+        let py=y+c[1];if(bd.k==='w'&&c[1]===1)py-=.12;
+        b.p.push(x+c[0],py,z+c[2]);
+        b.u.push((col+c[3]*.998+.001)/8,1-(row+1)/8+(c[4]*.998+.001)/8);
+        let ao=3;
+        if(bd.k!=='w'){
+          const o1=[...F.d],o2=[...F.d];o1[axes[0]]+=c[axes[0]]?1:-1;o2[axes[1]]+=c[axes[1]]?1:-1;
+          const o3=[o1[0]+o2[0]-F.d[0],o1[1]+o2[1]-F.d[1],o1[2]+o2[2]-F.d[2]];
+          const s1=solid(get(x+o1[0],y+o1[1],z+o1[2])),s2=solid(get(x+o2[0],y+o2[1],z+o2[2])),s3=solid(get(x+o3[0],y+o3[1],z+o3[2]));
+          ao=s1&&s2?0:3-(s1+s2+s3);
+        }
+        const lit=id===B.LAMP?1.15:F.s*AO[ao];
+        aos.push(ao);b.c.push(lit,lit,lit);
+      }
+      if(aos[0]+aos[3]<aos[1]+aos[2])b.i.push(base,base+1,base+3,base,base+3,base+2);
+      else b.i.push(base,base+1,base+2,base+2,base+1,base+3);
+    }
+  }
+  for(const[x,y,z,tn,h]of G.plants){
+    const b=bufs[1],t=IDX[tn],col=t%8,row=t>>3,u0=(col+.001)/8,u1=(col+.999)/8,v0=1-(row+1)/8+.001/8,v1=1-row/8-.001/8;
+    for(const q of[[.15,.15,.85,.85],[.85,.15,.15,.85]]){
+      const base=b.p.length/3;
+      b.p.push(x+q[0],y,z+q[1],x+q[2],y,z+q[3],x+q[0],y+h,z+q[1],x+q[2],y+h,z+q[3]);
+      b.u.push(u0,v0,u1,v0,u0,v1,u1,v1);b.c.push(.62,.62,.62,.62,.62,.62,1,1,1,1,1,1);
+      b.i.push(base,base+1,base+2,base+2,base+1,base+3);
+    }
+  }
+  const g=new THREE.Group();
+  bufs.forEach((b,k)=>{if(!b.i.length)return;const ge=new THREE.BufferGeometry();
+    ge.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));
+    ge.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));ge.setIndex(b.i);g.add(new THREE.Mesh(ge,BLOCKMATS[k]))});
+  return g;
+}
+
+/* ================= bonecos ================= */
+const u=1/16;
+function ctex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const col=fn(i,j);if(col){x.fillStyle=col.length===7?shade(col,(Math.random()-.5)*.14-j/h*.06):col;x.fillRect(i,j,1,1)}}
+  const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return new THREE.MeshLambertMaterial({map:t})}
+const flat=col=>new THREE.MeshLambertMaterial({color:col});
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(v*(1+k))));return'#'+((f(r)<<16)|(f(g)<<8)|f(b)).toString(16).padStart(6,'0')}
+function camoAt(i,j,s,pal){const v=fbm((i+s)/3.2,(j+s*1.7)/3.2,2);return v<.38?pal[0]:v<.5?pal[1]:v<.62?pal[2]:pal[3]}
+const CAMO=['#3e4a28','#5b6b3a','#7d7650','#2f3420'];
+const OUT={
+  army:{
+    body:(i,j,s)=>j===11?'#3b3224':(j===0&&(i===3||i===4)&&s==='f')?null:(j===3&&(i===1||i===2||i===5||i===6)&&s!=='side')?'#46502e':camoAt(i,j,s==='b'?20:0,CAMO),
+    arm:(i,j)=>j===11?null:j===10?'#3a4426':camoAt(i,j,40,CAMO),
+    leg:(i,j,L)=>j===9?'#8f7048':j===10?'#a8865a':j===11?'#6e5435':camoAt(i+(L?4:0),j,60,CAMO),
+    shoe:'#6e5435',top:'#5b6b3a'},
+  casual:{
+    body:(i,j,s)=>{if(j>=10)return j===10&&(i===3||i===4)&&s==='f'?'#f2f2f2':'#2d6fd6';
+      if(s==='side')return j<=5?null:'#f4f4f4';
+      if((i===0||i===7)&&j<=5)return null;if(s==='f'&&((j===0&&i>=2&&i<=5)||(j===1&&i>=3&&i<=4)))return null;return j===9?'#e4e4e4':'#f4f4f4'},
+    arm:()=>null,
+    leg:(i,j,L)=>j<=5?((L?i===3:i===0)?'#f2f2f2':'#2d6fd6'):j===11?(i%3===1?'#2fa24a':'#1f1f1f'):null,
+    shoe:'#1f1f1f',top:'#f4f4f4'},
+  tfm:{
+    body:(i,j,s)=>{if(j>=10)return'#4f6236';if(s==='side')return j<=5?null:'#f4f4f4';if((i===0||i===7)&&j<=5)return null;if(s==='f'&&((j===0&&i>=2&&i<=5)||(j===1&&i>=3&&i<=4)))return null;return(s==='f'&&j===6&&i>=3&&i<=5)?'#3a4a2a':'#f4f4f4'},
+    arm:()=>null,leg:(i,j,L)=>j<=5?'#4f6236':j===11?'#f2f2f2':j===10?'#2a2a2a':null,shoe:'#2a2a2a',top:'#f4f4f4'},
+  jeans:{
+    body:(i,j,s)=>{const d='#3d6ea8',dk='#2f5a8e';if(j>=10)return j===10?'#5a3a1e':'#2a4f7e';
+      if(s==='f'&&j===0&&(i===3||i===4))return'#e9e9e9';
+      if(s==='f'&&(i===3||i===4))return j%3===1?'#c9a24a':'#efefef';
+      if(s==='f'&&j===3&&(i===1||i===6))return dk;return(i+j)%5===0?dk:d},
+    arm:(i,j)=>j===11?null:j===10?'#2f5a8e':(i+j)%5===0?'#2f5a8e':'#3d6ea8',
+    leg:(i,j,L)=>j===10?'#1d1d1d':j===11?'#f2f2f2':(j===9&&i%2)?'#e9e9e9':(i+j*2)%7===0?'#2a4f7e':'#2f5a8e',
+    shoe:'#f2f2f2',top:'#3d6ea8'},
+  coat:{
+    body:(i,j,s)=>{if(s==='f'){if((i===3||i===4)&&j<=9)return j<=1?null:'#2a8a8a';if(j>=1&&j<=4&&(i===2||i===5))return'#3a3a3a';if(j===5&&i===2)return'#6a6a6a';if(j===4&&i===6)return'#2b62c9';}
+      return j%6===5&&i===0?'#dfe3e6':'#f4f6f8'},
+    arm:(i,j)=>j===11?null:j===10?'#dfe3e6':'#f4f6f8',
+    leg:(i,j,L)=>j<=4?'#f4f6f8':j===11?'#f2f2f2':j===10?'#e9e9e9':'#2a8a8a',
+    shoe:'#f2f2f2',top:'#f4f6f8'},
+  gala:{
+    body:(i,j,s)=>{if(s==='f'&&j===0&&i>=2&&i<=5)return null;const r=PERM[(i*31+j*17+(s==='b'?7:0))%PERM.length];return r<.13?'#f0cf5a':j===10?'#c9a640':'#0f7a4a'},
+    arm:(i,j)=>j<=3?'#0f7a4a':null,
+    leg:(i,j)=>j===11?'#d9b44a':PERM[(i*13+j*29)%9999]<.12?'#f0cf5a':'#0d6b41',
+    shoe:'#d9b44a',top:'#0f7a4a'},
+  gown:{
+    body:(i,j,s)=>{if(s==='f'&&((j===0&&i>=2&&i<=5)||(j===1&&i>=3&&i<=4)))return null;return PERM[(i*37+j*11+(s==='b'?5:0))%9999]<.16?'#c9d3dc':'#f7f8fa'},
+    arm:(i,j)=>j<=8?(PERM[(i*7+j*19)%9999]<.12?'#dfe6ec':'#eef2f5'):null,
+    leg:(i,j)=>j===11?'#e9edf0':PERM[(i*13+j*29)%9999]<.16?'#c9d3dc':'#f7f8fa',
+    shoe:'#e9edf0',top:'#f7f8fa'},
+  robe:{
+    body:(i,j,s)=>{if(s==='f'&&j===0&&i>=3&&i<=4)return null;if(s!=='side'&&(i===0||i===1)&&j<=11)return'#a3242b';if(s==='side'&&j<=11&&i<2)return'#a3242b';return j===7?'#d9c48a':'#f3efe6'},
+    arm:(i,j)=>j<=8?(i===0?'#a3242b':'#f3efe6'):null,
+    leg:(i,j,L)=>j===11?'#8a6a42':(L&&i>=2)?'#a3242b':'#f3efe6',
+    shoe:'#8a6a42',top:'#f3efe6'},
+  tee:(c1,c2)=>({body:(i,j,s)=>j>=10?c2:(s==='f'&&j===0&&i>=3&&i<=4)?null:c1,arm:(i,j)=>j<=3?c1:null,leg:(i,j)=>j===11?'#2a2a2a':j===10?'#e8e8e8':c2,shoe:'#2a2a2a',top:c1})
+};
+function makePerson(cfg){
+  const sk=cfg.skin,hr=cfg.hair,o=cfg.out,gl=cfg.glasses,st=cfg.style||'side';let P_pony=null;
+  const hairRows={buzz:1,side:2,short:2,long:7}[st];
+  const frame='#141414',lens='#cfe0ea';
+  const face=ctex(8,8,(i,j)=>{
+    if(j===0)return hr;
+    if(st==='side'&&((j===1&&i>=2)||(j===2&&i>=6)))return hr;
+    if(st==='short'&&j===1&&(i<2||i>5))return hr;
+    if(st==='long'&&(j===1||((i===0||i===7)&&j<7)))return hr;
+    if(gl){if(j===3&&i>=1&&i<=6)return frame;if(j===4&&(i===0||i===3||i===4||i===7))return frame;if(j===4&&(i===1||i===6))return lens;}
+    else if(j===3&&(i===1||i===2||i===5||i===6))return shade(hr,.1);
+    if(j===4&&(i===2||i===5))return cfg.eye||'#3a2416';
+    if(j===4&&(i===1||i===6))return'#f2f2f2';
+    if(cfg.beard==='goatee'){if(j===5&&i>=2&&i<=5)return shade(hr,.05);if(j===7&&i>=2&&i<=5)return shade(hr,.05);if(j===6&&(i===2||i===5))return shade(hr,.05)}
+    else if(cfg.beard&&j>=5&&!(j===6&&(i===3||i===4))&&!(j===5&&i>=2&&i<=5))return shade(hr,.05);
+    if(j===6&&(i===3||i===4))return cfg.lips||shade(sk,-.22);
+    if(j===5&&(i===3||i===4))return shade(sk,-.08);
+    return sk});
+  const side=ctex(8,8,(i,j)=>{if(j<hairRows||(st==='long'&&i>3))return hr;if(st==='side'&&j===2&&i>3)return hr;
+    if(gl&&j===3&&i<6)return frame;if(cfg.beard&&cfg.beard!=='goatee'&&j>=4&&i<3)return shade(hr,.05);if((j===4||j===5)&&i===4)return shade(sk,-.15);return sk});
+  const back=ctex(8,8,(i,j)=>j<(st==='long'?8:st==='buzz'?3:4)?hr:sk);
+  const top=flat(hr),bot=flat(sk);
+  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  const hp=new THREE.Group();hp.position.y=24*u;
+  const head=new THREE.Mesh(new THREE.BoxGeometry(8*u,8*u,8*u),[side,side,top,bot,face,back]);head.position.y=4*u;hp.add(head);
+  const fill=(fn,s)=>(i,j)=>fn(i,j,s)||sk;
+  const bF=ctex(8,12,fill(o.body,'f')),bB=ctex(8,12,fill(o.body,'b')),bS=ctex(4,12,fill(o.body,'side'));
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(8*u,12*u,4*u),[bS,bS,flat(o.top),flat(o.top),bF,bB]);torso.position.y=18*u;
+  const armT=ctex(4,12,(i,j)=>o.arm(i,j)||sk);
+  const legL=ctex(4,12,(i,j)=>o.leg(i,j,1)||sk),legR=ctex(4,12,(i,j)=>o.leg(i,j,0)||sk);
+  const limb=(x,y,mat,bottom,topc)=>{const p=new THREE.Group();p.position.set(x,y,0);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(4*u,12*u,4*u),[mat,mat,flat(topc),flat(bottom),mat,mat]);m.position.y=-5.5*u;p.add(m);return p};
+  const la=limb(6*u,23.5*u,armT,sk,o.arm(0,0)||sk),ra=limb(-6*u,23.5*u,armT,sk,o.arm(0,0)||sk);
+  const ll=limb(2*u,12*u,legL,o.shoe,o.leg(0,0,1)||sk),rl=limb(-2*u,12*u,legR,o.shoe,o.leg(0,0,0)||sk);
+  ll.children[0].position.y=rl.children[0].position.y=-6*u;
+  body.add(hp,torso,la,ra,ll,rl);
+  if(cfg.pony){const pm=flat(cfg.pony);const pt=new THREE.Group();pt.position.set(0,8.6*u,-2.5*u);pt.rotation.x=-.55;
+    const p1=new THREE.Mesh(new THREE.BoxGeometry(4*u,4*u,4*u),pm);pt.add(p1);const p2=new THREE.Mesh(new THREE.BoxGeometry(3.4*u,17*u,3.4*u),pm);p2.position.set(0,-7.5*u,-1.6*u);p2.rotation.x=.35;pt.add(p2);head.add(pt);P_pony=pt}
+  if(cfg.hat){const h=new THREE.Mesh(new THREE.ConeGeometry(3.6*u,8*u,8),flat('#151515'));h.position.set(1.2*u,8*u,.5*u);h.rotation.z=-.25;head.add(h)}
+  if(cfg.mic){const mic=new THREE.Mesh(new THREE.BoxGeometry(1.6*u,4*u,1.6*u),flat(cfg.mic===true?'#1c1c1c':cfg.mic));mic.position.set(0,-11.5*u,1.5*u);la.add(mic)}
+  if(cfg.name){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='28px "Pixelify Sans",monospace';const w=Math.ceil(x.measureText(cfg.name).width)+24;
+    c.width=w;c.height=40;x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,w,40);x.font='28px "Pixelify Sans",monospace';x.fillStyle='#fff';x.textBaseline='middle';x.fillText(cfg.name,12,21);
+    const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false}));sp.scale.set(w/40*.32,.32,1);sp.position.y=2.35;g.add(sp);g.userData.tag=sp}
+  g.scale.setScalar(cfg.scale||1);
+  return{g,body,hp,la,ra,ll,rl,pony:P_pony,pose:cfg.pose||'idle',ph:Math.random()*6};
+}
+function animate(P,t){
+  const T=t+P.ph,s=Math.sin;
+  const{la,ra,ll,rl,hp,body}=P;
+  if(P.pony)P.pony.rotation.z=s(T*3)*.12;
+  la.rotation.set(0,0,0);ra.rotation.set(0,0,0);ll.rotation.set(0,0,0);rl.rotation.set(0,0,0);hp.rotation.set(0,0,0);body.position.y=0;body.rotation.set(0,0,0);
+  switch(P.pose){
+    case 'walk':{const a=s(T*7)*.65;la.rotation.x=a;ra.rotation.x=-a;ll.rotation.x=-a;rl.rotation.x=a;body.position.y=Math.abs(s(T*7))*.04;hp.rotation.y=s(T*.6)*.25;break}
+    case 'run':{const a=s(T*11)*1.05;la.rotation.x=a;ra.rotation.x=-a;ll.rotation.x=-a*.9;rl.rotation.x=a*.9;body.position.y=Math.abs(s(T*11))*.1;body.rotation.x=.18;break}
+    case 'wave':ra.rotation.z=-2.6+s(T*9)*.35;la.rotation.z=.08;hp.rotation.z=s(T*2)*.06;hp.rotation.y=s(T*.8)*.15;break;
+    case 'jump':{const j=Math.abs(s(T*5));body.position.y=j*.45;la.rotation.z=2.5+s(T*10)*.2;ra.rotation.z=-2.5-s(T*10)*.2;ll.rotation.x=-j*.4;rl.rotation.x=-j*.4;break}
+    case 'clap':{const c=.32+s(T*14)*.22;la.rotation.x=-1.25;ra.rotation.x=-1.25;la.rotation.y=c;ra.rotation.y=-c;hp.rotation.x=s(T*3)*.08;break}
+    case 'drive':ll.rotation.x=-1.5;rl.rotation.x=-1.5;la.rotation.x=-1.05+s(T*1.3)*.08;ra.rotation.x=-1.05-s(T*1.3)*.08;hp.rotation.y=s(T*.5)*.25;break;
+    case 'sing':la.rotation.x=-2.3;la.rotation.y=-.35;ra.rotation.z=-2.35-s(T*2)*.25;ra.rotation.x=-.25;body.rotation.y=s(T*1.4)*.35;hp.rotation.x=-.12+s(T*2.8)*.08;body.position.y=Math.abs(s(T*2.8))*.05;break;
+    case 'bless':la.rotation.z=1.05+s(T*.8)*.04;ra.rotation.z=-1.05-s(T*.8)*.04;la.rotation.x=ra.rotation.x=-.25;hp.rotation.x=.12;break;
+    case 'sit':ll.rotation.x=rl.rotation.x=-1.5;la.rotation.x=ra.rotation.x=-.35;hp.rotation.z=(P.lean||0)+s(T*.9)*.04;body.rotation.z=(P.lean||0)*.5;break;
+    case 'lift':{const k=P.lift||0;la.rotation.x=ra.rotation.x=-2.2-k*.9;la.rotation.z=.25;ra.rotation.z=-.25;hp.rotation.x=-.1;body.position.y=-k*.05;break}
+    case 'phone':la.rotation.x=-1.3;la.rotation.y=-.3;ra.rotation.z=-.15+s(T*1.4)*.1;hp.rotation.x=.35;break;
+    case 'talk':ra.rotation.x=-.6+s(T*3)*.3;ra.rotation.z=-.2;hp.rotation.y=s(T*1.1)*.3;hp.rotation.x=s(T*4)*.05;break;
+    default:hp.rotation.y=s(T*.7)*.3;la.rotation.z=.05+s(T*1.5)*.03;ra.rotation.z=-.05-s(T*1.5)*.03;
+  }
+}
+const SKIN_IGOR='#d4a07c',HAIR_IGOR='#4a2e1c';
+const IGOR=(out,pose,name)=>makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,glasses:true,style:out==='army'?'buzz':'side',out:OUT[out],pose,name});
+const RAFA=(out,pose,name)=>makePerson({skin:'#d6a07a',hair:'#141414',glasses:true,beard:'goatee',style:'short',out:OUT[out],pose,name,scale:.93});
+function friend(seed,pose){const r=rng(seed);
+  return makePerson({skin:pick(r,['#f1c6a0','#d9a37a','#a8704a','#7a4a2e','#e8b48a']),hair:pick(r,['#2a1c14','#5a3a1e','#c9a04a','#1a1a1a','#7a3a1e']),
+    style:pick(r,['short','side','long','buzz']),glasses:r()<.25,out:OUT.tee(pick(r,['#d94a3a','#3a9a5a','#e0b030','#7a4ad0','#2a9ad0','#f07aa0']),pick(r,['#2a3a5a','#3a3a3a','#6a5a3a'])),pose,scale:.92+r()*.1})}
+
+/* ================= caminhão camuflado ================= */
+function makeTruck(driver){
+  const g=new THREE.Group();
+  const cc=document.createElement('canvas');cc.width=cc.height=32;const cx=cc.getContext('2d');
+  for(let j=0;j<32;j++)for(let i=0;i<32;i++){cx.fillStyle=camoAt(i,j,90,CAMO);cx.fillRect(i,j,1,1)}
+  const ct=new THREE.CanvasTexture(cc);ct.magFilter=ct.minFilter=THREE.NearestFilter;ct.generateMipmaps=false;ct.wrapS=ct.wrapT=THREE.RepeatWrapping;
+  const camo=new THREE.MeshLambertMaterial({map:ct});
+  const ct2=ct.clone();ct2.needsUpdate=true;ct2.repeat.set(2,1);const camoBig=new THREE.MeshLambertMaterial({map:ct2,color:0xd8d2b8});
+  const dark=flat('#1e1f1a'),metal=flat('#3a3d33'),glass=new THREE.MeshLambertMaterial({color:0x2a3a44,transparent:true,opacity:.35});
+  const box=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);return b};
+  box(2.2,.35,6.6,0,.95,0,metal);
+  box(2.5,.9,1.5,0,1.55,1.95,camo);
+  box(2.5,.12,1.5,0,2.95,1.95,camo);
+  for(const[x,z]of[[-1.2,1.25],[1.2,1.25],[-1.2,2.65],[1.2,2.65]])box(.1,1.3,.1,x,2.3,z,camo);
+  box(2.4,1.25,.08,0,2.3,1.22,camo);
+  box(2.3,1.2,.04,0,2.3,2.68,glass);
+  box(2.3,.85,.95,0,1.5,3.15,camo);
+  box(2.5,.25,.2,0,1.05,3.68,dark);
+  for(const x of[-.85,.85]){const l=box(.35,.22,.06,x,1.62,3.64,new THREE.MeshBasicMaterial({color:0xfff2b0}));}
+  box(2.5,.5,4.4,0,1.35,-1.1,camo);
+  box(2.56,1.55,4.5,0,2.35,-1.1,camoBig);
+  box(2.4,.15,.15,0,1.15,-3.3,dark);
+  const wheels=[];
+  const wg=new THREE.CylinderGeometry(.55,.55,.42,12);
+  for(const z of[-2.4,-1.3,2.4])for(const x of[-1.18,1.18]){const w=new THREE.Group();w.position.set(x,.55,z);
+    const m=new THREE.Mesh(wg,dark);m.rotation.z=Math.PI/2;w.add(m);
+    const hub=new THREE.Mesh(new THREE.BoxGeometry(.44,.22,.22),metal);w.add(hub);g.add(w);wheels.push(w)}
+  const sw=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.05,10),dark);sw.rotation.x=1.1;sw.position.set(-.55,2.05,2.35);g.add(sw);
+  driver.g.position.set(-.55,.62,1.85);driver.pose='drive';g.add(driver.g);
+  return{g,wheels};
+}
+
+/* ================= cenas ================= */
+const SCN={};
+function cloudsMesh(){
+  const CN=28,CS=6,CT=4,cm=[];
+  for(let z=0;z<CN;z++)for(let x=0;x<CN;x++)cm.push(fbm(x/4.5+100,z/4.5+30,3)>.57?1:0);
+  const cIn=(x,z)=>cm[((x%CN)+CN)%CN+(((z%CN)+CN)%CN)*CN];
+  const cb={p:[],c:[],i:[]};
+  const quad=(pts,s)=>{const b0=cb.p.length/3;cb.p.push(...pts);for(let k=0;k<4;k++)cb.c.push(s,s,s);cb.i.push(b0,b0+1,b0+2,b0+2,b0+1,b0+3)};
+  for(let z=0;z<CN;z++)for(let x=0;x<CN;x++){if(!cIn(x,z))continue;const X=x*CS,Z=z*CS;
+    quad([X,CT,Z+CS,X+CS,CT,Z+CS,X,CT,Z,X+CS,CT,Z],1);quad([X,0,Z,X+CS,0,Z,X,0,Z+CS,X+CS,0,Z+CS],.72);
+    if(!cIn(x-1,z))quad([X,0,Z,X,0,Z+CS,X,CT,Z,X,CT,Z+CS],.86);if(!cIn(x+1,z))quad([X+CS,0,Z+CS,X+CS,0,Z,X+CS,CT,Z+CS,X+CS,CT,Z],.86);
+    if(!cIn(x,z-1))quad([X+CS,0,Z,X,0,Z,X+CS,CT,Z,X,CT,Z],.8);if(!cIn(x,z+1))quad([X,0,Z+CS,X+CS,0,Z+CS,X,CT,Z+CS,X+CS,CT,Z+CS],.8)}
+  const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cb.p,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(cb.c,3));cg.setIndex(cb.i);
+  const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.92,side:THREE.DoubleSide,fog:false});
+  const g=new THREE.Group();for(const ox of[-1,0,1])for(const oz of[-1,0,1]){const k=new THREE.Mesh(cg,m);k.position.set(ox*CN*CS,0,oz*CN*CS);g.add(k)}
+  return{g,m,span:CN*CS};
+}
+const ease=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,x)));
+const L=(a,b,k)=>a+(b-a)*k;
+const lerpV=(a,b,k)=>V(L(a[0],b[0],k),L(a[1],b[1],k),L(a[2],b[2],k));
+const shot=(p0,p1,l0,l1,dur,extra)=>Object.assign({dur,pos:k=>lerpV(p0,p1,k),look:k=>lerpV(l0,l1,k||0)},extra||{});
+const orbitShot=(c,r,a0,a1,y0,y1,lk,dur)=>({dur,pos:k=>{const a=L(a0,a1,k);return V(c[0]+Math.cos(a)*r,L(y0,y1,k),c[2]+Math.sin(a)*r)},look:()=>V(...lk)});
+
+/* --- floresta com estrada (caminhão e noite) --- */
+SCN.forest=()=>{
+  const W=96,D=96,H=60,WATER=14,G=grid(W,H,D),r=rng(11),hm=new Int16Array(W*D);
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){
+    let h=15+(fbm(x/34,z/34,4)-.5)*18;
+    const m=Math.max(0,Math.min(1,(fbm(x/55+40,z/55+40,3)-.45)/.25)),ridge=1-Math.abs(fbm(x/20+9,z/20+9,3)*2-1);
+    h+=m*m*(16+ridge*22);hm[x+z*W]=Math.max(4,Math.min(H-8,Math.round(h)))}
+  const RX=48,raw=[],rh=[];for(let z=0;z<D;z++)raw.push(hm[RX+z*W]);
+  for(let z=0;z<D;z++){let s=0,n=0;for(let k=-12;k<=12;k++){const zz=Math.min(D-1,Math.max(0,z+k));s+=Math.min(raw[zz],30);n++}rh.push(Math.max(WATER+1,Math.round(s/n)))}
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){const dx=Math.abs(x-RX);if(dx<=3)hm[x+z*W]=rh[z];else if(dx<=9)hm[x+z*W]=Math.round(L(rh[z],hm[x+z*W],(dx-3)/6))}
+  const low=[];
+  for(let z=16;z<=80;z+=3)for(let x=16;x<=80;x+=3){if(Math.abs(x-RX)<8)continue;const h=hm[x+z*W];if(h>=WATER&&h<=WATER+4)low.push([x,z,h])}
+  for(let i=low.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[low[i],low[j]]=[low[j],low[i]]}
+  const takes=[];for(const p of low){if(takes.every(t=>Math.hypot(t.x-p[0],t.z-p[1])>20))takes.push({x:p[0]+.5,z:p[1]+.5,y:Math.max(p[2],WATER)+6.5,yaw:r()*6.28});if(takes.length===4)break}
+  while(takes.length<4)takes.push({x:24+takes.length*14,z:30,y:30,yaw:r()*6.28});
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){
+    const h=hm[x+z*W],dx=Math.abs(x-RX);
+    let steep=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+a,zz=z+b;if(xx>=0&&zz>=0&&xx<W&&zz<D)steep=Math.max(steep,Math.abs(hm[xx+zz*W]-h))}
+    for(let y=0;y<=h;y++){const dp=h-y;let id;
+      if(dx<=2)id=dp===0?B.PATH:dp<3?B.DIRT:B.STONE;
+      else if(h<=WATER+1)id=dp<3?B.SAND:B.STONE;
+      else if(h>=38)id=dp===0?(steep>2?B.STONE:B.SNOWG):B.STONE;
+      else if(steep>3&&h>24)id=B.STONE;else id=dp===0?B.GRASS:dp<4?B.DIRT:B.STONE;
+      G.set(x,y,z,id)}
+    for(let y=h+1;y<=WATER;y++)G.set(x,y,z,B.WATER)}
+  const trees=[];
+  for(let z=4;z<D-4;z++)for(let x=4;x<W-4;x++){
+    const h=hm[x+z*W];
+    if(G.get(x,h,z)!==B.GRASS||h>32||Math.abs(x-RX)<7||r()>.035||takes.some(t=>Math.hypot(t.x-x,t.z-z)<5)||trees.some(t=>Math.abs(t[0]-x)<4&&Math.abs(t[1]-z)<4))continue;
+    trees.push([x,z]);const top=h+4+Math.floor(r()*3);
+    for(let y=h+1;y<=top;y++)G.set(x,y,z,B.LOG);
+    for(let y=top-2;y<=top+1;y++){const rad=y>=top?1:2;
+      for(let dz=-rad;dz<=rad;dz++)for(let dx=-rad;dx<=rad;dx++){
+        if(rad===2&&Math.abs(dx)===2&&Math.abs(dz)===2&&r()<.6)continue;if(y===top+1&&Math.abs(dx)+Math.abs(dz)>1)continue;
+        if(!G.get(x+dx,y,z+dz))G.set(x+dx,y,z+dz,B.LEAF)}}}
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){const h=hm[x+z*W];if(G.get(x,h,z)!==B.GRASS||G.get(x,h+1,z))continue;const q=r();
+    if(q<.24)G.plants.push([x,h+1,z,'tallgrass',.75+r()*.25]);else if(q<.255)G.plants.push([x,h+1,z,'flowerR',.8]);else if(q<.27)G.plants.push([x,h+1,z,'flowerY',.8])}
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const truck=makeTruck(IGOR('army','drive','Igor'));root.add(truck.g);
+  const nl=700,lg=new THREE.BufferGeometry(),lp=new Float32Array(nl*3),lc=new Float32Array(nl*3);
+  for(let i=0;i<nl;i++){lp.set([RX-24+Math.random()*48,20+Math.random()*24,Math.random()*96],i*3);lc.set(pick(Math.random,[[.95,.55,.15],[.85,.35,.1],[.55,.75,.2],[1,.8,.3]]),i*3)}
+  lg.setAttribute('position',new THREE.BufferAttribute(lp,3));lg.setAttribute('color',new THREE.BufferAttribute(lc,3));
+  const leaves=new THREE.Points(lg,new THREE.PointsMaterial({size:.16,vertexColors:true}));root.add(leaves);
+  const runner=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,glasses:true,style:'buzz',out:OUT.tfm,pose:'run',name:'Igor'});root.add(runner.g);
+  const pil=[makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',glasses:true,out:OUT.tee('#1f2a4a','#2a2a2a'),pose:'walk',name:'Igor'}),
+    RAFA('jeans','walk','Dr. Rafa'),makePerson({skin:'#e4b894',hair:'#a07a4a',style:'long',glasses:true,out:OUT.tee('#3a4a2a','#2a3a5a'),pose:'walk',name:'Cunhada',scale:.88})];
+  pil.forEach(p=>root.add(p.g));
+  const rb=new THREE.Group();['#ff3a3a','#ff9a2a','#ffe23a','#4ad04a','#3a8aff','#8a4aff'].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(60-i*1.6,.8,6,48,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.42,fog:false,depthWrite:false}));rb.add(m)});
+  root.add(rb);
+  const S={root,center:[48,48],cloudY:H+10,tz:10,mode:'truck',people:[runner,...pil]};
+  const roadY=z=>{const a=Math.max(0,Math.min(D-1,Math.floor(z))),b=Math.min(D-1,a+1),f=z-Math.floor(z);return L(rh[a],rh[b],f)+1};
+  const tp=()=>V(RX+.5,roadY(S.tz),S.tz);
+  S.update=(dt,t)=>{const rn=S.mode==='run',vs=S.mode==='via';truck.g.visible=S.mode==='truck';runner.g.visible=rn;rb.visible=vs;pil.forEach(p=>p.g.visible=vs);
+    if(vs){const z=S.tz*.4+8;pil.forEach((p,i)=>{p.g.position.set(RX-.6+i*1.1,roadY(z-i*.6),z-i*.6);p.g.rotation.y=0});rb.position.set(RX,roadY(z)-4,z-70)}
+    if(rn){const z=S.tz;runner.g.position.set(RX+.5+Math.sin(z*.3)*.6,roadY(z),z);runner.g.rotation.y=0}
+    for(let i=0;i<nl;i++){lp[i*3+1]-=dt*(.7+(i%5)*.15);lp[i*3]+=Math.sin(t*1.3+i)*dt*.6;if(lp[i*3+1]<12)lp[i*3+1]=44}lg.attributes.position.needsUpdate=true;S.tz+=dt*3.4;const p=tp();truck.g.position.copy(p);
+    truck.g.rotation.x=-Math.atan2(roadY(S.tz+2)-roadY(S.tz-2),4);truck.wheels.forEach(w=>w.rotation.x+=dt*3.4/.55);
+    truck.g.position.y+=Math.sin(t*9)*.015};
+  const T=(z0,dur,pos,look)=>({dur,start:()=>{S.tz=z0},pos:(k,e)=>pos(tp(),k,e),look:(k,e)=>look(tp(),k,e)});
+  S.shots={
+    truck:[
+      T(12,7,(p,k)=>p.clone().add(V(7.5,2.2,-2+k*3)),p=>p.clone().add(V(0,1.7,.6))),
+      T(30,6.5,()=>{const z=58;return V(RX-3.6,roadY(z)+.9,z)},p=>p.clone().add(V(0,1.8,0))),
+      T(42,6,(p,k)=>p.clone().add(V(-.55+k*.3,2.45,4.4)),p=>p.clone().add(V(-.55,2.15,1.85))),
+      T(52,7,(p,k)=>p.clone().add(V(-11+k*5,6+k*9,-9)),p=>p.clone().add(V(0,1,5)))],
+    via:[T(10,7,(p,k)=>{const z=S.tz*.4+8;return V(RX+3.6,roadY(z)+1.7,z+4.5-k)},()=>{const z=S.tz*.4+8;return V(RX+.3,roadY(z)+1.5,z)}),T(20,7,()=>{const z=S.tz*.4+8;return V(RX+.4,roadY(z)+1.5,z+4.5)},()=>{const z=S.tz*.4+8;return V(RX,roadY(z)+18,z-60)}),T(30,7,(p,k)=>{const z=S.tz*.4+8;return V(RX-2.4,roadY(z)+2.4+k*2,z+5)},()=>{const z=S.tz*.4+8;return V(RX+.3,roadY(z)+1.4,z-.5)})],
+    run:[T(14,7,(p,k)=>p.clone().add(V(4.5,1.8,-1+k*2)),p=>p.clone().add(V(0,1.3,.5))),T(30,6.5,(p,k)=>p.clone().add(V(-.8,1.9,4.2)),p=>p.clone().add(V(0,1.6,0))),T(44,7,(p,k)=>p.clone().add(V(-6+k*3,5+k*6,-7)),p=>p.clone().add(V(0,1,4)))],
+    valley:takes.map(t=>({dur:8,pos:(k,e)=>V(t.x+Math.sin(e*.2)*.6,t.y+Math.sin(e*.5)*.25,t.z+Math.cos(e*.17)*.6),
+      look:(k,e)=>{const y=t.yaw+e*.05;return V(t.x+Math.sin(y)*20,t.y-2,t.z+Math.cos(y)*20)}}))};
+  return S;
+};
+
+/* --- salão do Igor (janeiro) --- */
+SCN.salon=()=>{
+  const W=16,H=9,D=14,G=grid(W,H,D);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,(x+z)%2?B.CALB:B.CALW);G.set(x,8,z,(x%5===2&&z%5===2)?B.LAMP:B.WALLW);
+    if(x===0||x===W-1||z===0||z===D-1)for(let y=1;y<8;y++){
+      const mir=z===0&&x>=3&&x<=12&&y>=2&&y<=5,fr=z===0&&x>=2&&x<=13&&y>=1&&y<=6&&!mir;
+      G.set(x,y,z,mir?B.WIN:fr?B.STONEHI:y===1?B.PLANK:B.WALLC)}}
+  for(const x of[4,8,12]){G.set(x,1,3,B.PLANK);G.set(x,2,2,B.WR);G.set(x,1,2,B.PLANK)}
+  G.set(14,1,6,B.WALLW);G.set(14,2,6,B.WB);G.set(1,1,10,B.WG);G.set(1,2,10,B.LEAF);
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const mae=makePerson({skin:'#c99a76',hair:'#9b9b97',style:'short',pony:'#6e5034',out:OUT.tee('#c9ccd4','#3a3a3a'),pose:'idle',name:'Mamãe'});
+  const sogra=makePerson({skin:'#c99272',hair:'#3a2a1e',style:'side',pony:'#8a6a3a',out:OUT.tee('#f4eeee','#e6dede'),pose:'idle',name:'Sogra'});
+  const joao=makePerson({skin:'#b07a55',hair:'#2a1c14',style:'short',glasses:true,pony:'#7a5a3c',hat:true,out:OUT.tee('#c8202a','#1f1f1f'),pose:'idle',name:'Max'});
+  const igor=IGOR('casual','talk','Igor');
+  const vovo=makePerson({skin:'#d9a882',hair:'#b98a3e',style:'long',out:OUT.tee('#2a9ad8','#c8202a'),pose:'sit',name:'Vovó',scale:.92});
+  vovo.g.position.set(8.5,1.3,5.2);root.add(vovo.g);
+  const samuel=makePerson({skin:'#c08860',hair:'#2a1c14',style:'short',out:OUT.tee('#5a3a24','#2a2a2a'),pose:'sit',name:'Samuel',scale:.72});samuel.g.position.set(8.5,1.3,5.2);root.add(samuel.g);
+  const foil=new THREE.Mesh(new THREE.BoxGeometry(.6,.35,.6),new THREE.MeshLambertMaterial({color:0xdfe6ee,transparent:true,opacity:.85}));foil.position.set(0,.55,0);samuel.hp.children[0].add(foil);
+  const thalya=makePerson({skin:'#e0b090',hair:'#4a2e1c',style:'long',out:OUT.tee('#141414','#141414'),pose:'wave',name:'Thalya',scale:.92});thalya.g.position.set(8.5,1,5.6);root.add(thalya.g);
+  const sogra2=makePerson({skin:'#c99272',hair:'#3a2a1e',style:'short',out:OUT.tee('#f0ece8','#e0d8d0'),pose:'sit',name:'Sogra',scale:.95});sogra2.g.position.set(8.5,1.3,5.2);root.add(sogra2.g);
+  const C=[[4.5,mae],[8.5,sogra],[12.5,joao]];C.forEach(([x,p])=>{p.g.position.set(x,1,6.5);root.add(p.g)});
+  igor.g.position.set(8.5,1,10.2);igor.g.rotation.y=Math.PI;root.add(igor.g);
+  const S={root,center:[8,7],cloudY:null,people:[mae,sogra,joao,igor,vovo,sogra2,samuel,thalya],mode:'salon'};
+  S.update=(dt,t)=>{const v=S.mode==='vovo'||S.mode==='sogra'||S.mode==='samuel'||S.mode==='thalya';thalya.g.visible=S.mode==='thalya';thalya.pose=(t%6)<3?'wave':'idle';samuel.g.visible=S.mode==='samuel';samuel.pose=(t%5)<2?'wave':'sit';vovo.g.visible=S.mode==='vovo';sogra2.g.visible=S.mode==='sogra';sogra2.pose='sit';C.forEach(([,p])=>p.g.visible=!v);
+    if(v){igor.g.position.set(8.5,1,3.6);igor.g.rotation.y=0;igor.pose='clap';vovo.pose=(t%6)<2.5?'wave':'sit';sogra2.pose=(t%7)<2?'wave':'sit'}
+    else{igor.g.position.set(8.5,1,10.2);igor.g.rotation.y=Math.PI;igor.pose='talk';const k=Math.floor(t/2.5)%3;C.forEach(([,p],i)=>p.pose=i===k?'wave':'idle')}};
+  const orb=(x)=>orbitShot([x,0,6.5],3.6,1.15,2.0,2.9,2.6,[x,2.25,6.5],7);
+  S.shots={sogra:null,vovo:[shot([8.5,3.2,12],[8.5,2.8,9.5],[8.5,2.3,5],[8.5,2.4,5],6.5),orbitShot([8.5,0,4.6],3.8,.8,2.3,3,2.7,[8.5,2.4,4.6],7)],
+    salon_:0,salon:[shot([8.5,4.2,13],[8.5,3.4,11.6],[8.5,2.2,6],[8.5,2.3,6],6.5),orb(4.5),orb(8.5),orb(12.5)]};
+  S.shots.sogra=S.shots.vovo;S.shots.samuel=S.shots.vovo;S.shots.thalya=S.shots.vovo;
+  return S;
+};
+
+/* --- sala: nosso 4º ano juntos --- */
+SCN.living=()=>{
+  const W=16,H=9,D=14,G=grid(W,H,D);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,B.PLANK);G.set(x,8,z,(x%6===3&&z%6===3)?B.LAMP:B.WALLW);
+    if(x===0||x===W-1||z===0||z===D-1)for(let y=1;y<8;y++)G.set(x,y,z,y===1?B.PLANK:B.WALLC)}
+  for(let x=3;x<=12;x++){G.set(x,1,2,B.PLANK);G.set(x,2,2,x%3===0?B.WB:B.PLANK)}
+  for(let x=4;x<=11;x++)for(let y=3;y<=6;y++)G.set(x,y,1,B.CALB);
+  for(let x=5;x<=10;x++){G.set(x,1,10,B.WB);G.set(x,1,11,B.WB);G.set(x,2,11,B.WB)}G.set(4,1,10,B.WB);G.set(4,2,10,B.WB);G.set(11,1,10,B.WB);G.set(11,2,10,B.WB);
+  G.set(13,1,2,B.PLANK);G.set(13,2,2,B.LEAF);G.set(13,3,2,B.LEAF);
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const tc=document.createElement('canvas');tc.width=32;tc.height=18;const tx=tc.getContext('2d');
+  const HEART=["..aa..aa..",".abba.bba.","abbbbbbbba","abbbbbbbba",".abbbbbba.","..abbbba..","...abba...","....aa...."];
+  const drawTV=k=>{tx.fillStyle='#1a1030';tx.fillRect(0,0,32,18);for(let i=0;i<14;i++){tx.fillStyle='rgba(255,255,255,'+(.15+((i*7+k)%5)*.08)+')';tx.fillRect((i*11+k)%32,(i*5)%18,1,1)}
+    const sc=k%2;HEART.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='.')return;tx.fillStyle=c==='a'?'#7a1020':(sc?'#ff4a6a':'#e8304e');tx.fillRect(11+x,5+y,1,1)}));};
+  drawTV(0);const tvt=new THREE.CanvasTexture(tc);tvt.magFilter=tvt.minFilter=THREE.NearestFilter;tvt.generateMipmaps=false;
+  const scr=new THREE.MeshBasicMaterial({map:tvt,fog:false});let tvk=0,tvT=0;
+  const tv=new THREE.Mesh(new THREE.PlaneGeometry(7.6,3.9),scr);tv.position.set(8,5,2.02);root.add(tv);
+  const igor=IGOR('casual','sit','Igor'),rafa=RAFA('jeans','sit','Rafael');
+  igor.g.position.set(7.3,1.28,10.9);rafa.g.position.set(8.7,1.28,10.9);igor.g.rotation.y=rafa.g.rotation.y=Math.PI;
+  igor.lean=-.12;rafa.lean=.14;root.add(igor.g,rafa.g);
+  const n=90,hg=new THREE.BufferGeometry(),hp=new Float32Array(n*3);for(let i=0;i<n;i++)hp.set([6+Math.random()*4,2+Math.random()*5,9+Math.random()*3],i*3);
+  hg.setAttribute('position',new THREE.BufferAttribute(hp,3));root.add(new THREE.Points(hg,new THREE.PointsMaterial({color:0xff4a6a,size:.16})));
+  const dog=new THREE.Group(),dm=c=>new THREE.MeshLambertMaterial({color:c}),db=(w,h,d,x,y,z,c,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dm(c));m.position.set(x,y,z);(par||dog).add(m);return m};
+  db(.5,.42,.85,0,.48,0,'#1e1e1e');db(.52,.2,.5,0,.36,.12,'#e9e2d6');
+  const dh=new THREE.Group();dh.position.set(0,.72,.5);dog.add(dh);db(.5,.46,.44,0,0,0,'#1e1e1e',dh);db(.14,.4,.05,0,.06,.225,'#f2f2f2',dh);db(.24,.16,.12,0,-.1,.26,'#e9e2d6',dh);db(.08,.06,.05,0,-.06,.33,'#111',dh);
+  db(.1,.34,.2,-.29,-.08,0,'#151515',dh);db(.1,.34,.2,.29,-.08,0,'#151515',dh);db(.12,.12,.04,-.13,.2,.23,'#c8202a',dh);
+  const tail=new THREE.Group();tail.position.set(0,.7,-.42);dog.add(tail);db(.16,.3,.16,0,.12,-.05,'#cfcfcf',tail);
+  const legs=[[-.16,.3],[.16,.3],[-.16,-.3],[.16,-.3]].map(([x,z])=>db(.14,.3,.14,x,.15,z,'#e9e2d6'));
+  dog.position.set(8,1,8.4);dog.scale.setScalar(1.25);root.add(dog);
+  const durv=makePerson({skin:'#e0b896',hair:'#e8e8e8',style:'short',glasses:true,out:OUT.tank('#f4f4f4','#d8c8a8'),pose:'sit',name:'Dona Durvalina',scale:.9});
+  const igorP=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',glasses:true,out:OUT.tank('#ff6f9a','#1f1f1f'),pose:'sit',name:'Igor'});
+  durv.g.position.set(8.8,1.28,10.9);igorP.g.position.set(7.1,1.28,10.9);durv.g.rotation.y=igorP.g.rotation.y=Math.PI;root.add(durv.g,igorP.g);
+  const yarn=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),flat('#e8b52a'));yarn.position.set(8,2.2,10.6);root.add(yarn);
+  const S={root,center:[8,7],cloudY:null,people:[igor,rafa,durv,igorP],mode:'living'};
+  S.update=(dt,t)=>{const cr=S.mode==='croche';durv.g.visible=igorP.g.visible=yarn.visible=cr;igor.g.visible=!cr;dog.visible=false;if(cr){rafa.g.visible=false;durv.pose=igorP.pose='sit';durv.la.rotation.x=durv.ra.rotation.x=-1.1+Math.sin(t*6)*.08;yarn.rotation.y=t;tvT+=dt;return}
+    const dg=S.mode==='dog';dog.visible=dg;tail.rotation.z=Math.sin(t*14)*.6;dh.rotation.y=Math.sin(t*.9)*.4;
+    if(dg){dog.position.x=8+Math.sin(t*.6)*1.6;dog.rotation.y=Math.cos(t*.6)>0?Math.PI/2:-Math.PI/2;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*10+i*Math.PI)*.5);
+      rafa.g.visible=false;igor.pose='clap';igor.g.position.set(8,1,10.9)}else{rafa.g.visible=true;igor.pose=rafa.pose='sit';igor.g.position.set(7.3,1.28,10.9)}
+    tvT+=dt;if(tvT>.45){tvT=0;drawTV(++tvk);tvt.needsUpdate=true}for(let i=0;i<n;i++){hp[i*3+1]+=dt*(.35+(i%4)*.1);hp[i*3]+=Math.sin(t+i)*dt*.2;if(hp[i*3+1]>7.5)hp[i*3+1]=2.2}hg.attributes.position.needsUpdate=true};
+  S.shots={croche:[shot([8,2.8,6],[8,2.6,7.4],[8,2.6,10.9],[8,2.6,10.9],6.5),orbitShot([8,0,10.9],3,-.9,-2.2,3,2.6,[8,2.5,10.9],7)],
+    dog:[shot([8,2.2,4.5],[8,1.9,5.6],[8,1.3,8.4],[8,1.2,8.4],6.5),orbitShot([8,0,8.4],3,.4,2.4,2.2,1.8,[8,1.2,8.4],7)],
+    living:[
+    shot([8,4,13],[8,3.6,12.4],[8,4.6,2],[8,4.8,2],7),
+    shot([5.2,3,6.2],[6,2.9,7],[8,2.9,10.9],[8,3,10.9],6.5),
+    orbitShot([8,0,10.9],3.4,-.6,-1.6,3.2,2.8,[8,2.8,10.9],7)]};
+  return S;
+};
+
+/* --- feira nerd (março) --- */
+SCN.expo=()=>{
+  const W=30,H=12,D=24,G=grid(W,H,D),r=rng(77);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,(x%4===0||z%4===0)?B.STONE:B.STONEHI);G.set(x,11,z,(x%5===2&&z%5===2)?B.LAMP:B.CALB);
+    if(x===0||x===W-1||z===0||z===D-1)for(let y=1;y<11;y++)G.set(x,y,z,(y===3||y===8)?pick(r,[B.WB,B.WR,B.LAMP,B.WB]):B.CALB)}
+  for(const[x0,z0,c]of[[3,8,B.WB],[3,15,B.WR],[23,8,B.WG],[23,15,B.WB]]){for(let x=x0;x<x0+4;x++){G.set(x,1,z0,B.PLANK);G.set(x,2,z0,B.PLANK)}for(let y=3;y<=5;y++)for(let x=x0;x<x0+4;x++)G.set(x,y,z0-1,c)}
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const lc=document.createElement('canvas');lc.width=48;lc.height=24;const lx=lc.getContext('2d');
+  const drawLED=k=>{lx.fillStyle='#0a0a20';lx.fillRect(0,0,48,24);const R=rng(1);
+    for(let b=0;b<9;b++){const bx=b*5+1,bh=8+Math.floor(R()*14),bw=4;lx.fillStyle=pick(R,['#3a1a10','#2a1a3a','#1a2a3a']);lx.fillRect(bx,24-bh,bw,bh);
+      for(let y=24-bh+1;y<23;y+=2)for(let x=bx;x<bx+bw;x+=2){lx.fillStyle=((x*7+y*3+k)%9<4)?pick(R,['#ffc04a','#ff8a2a','#fff0a0']):'#2a1a10';lx.fillRect(x,y,1,1)}}
+    for(let i=0;i<6;i++){lx.fillStyle=pick(R,['#ff3a8a','#3ad0ff','#ffe03a','#7aff4a']);lx.fillRect(((i*9+k)%48),3+i*2,3,2)}
+    lx.fillStyle=k%2?'#ff3a8a':'#3ad0ff';lx.fillRect(2,1,10,3)};
+  drawLED(0);const lt=new THREE.CanvasTexture(lc);lt.magFilter=lt.minFilter=THREE.NearestFilter;lt.generateMipmaps=false;
+  const led=new THREE.Mesh(new THREE.PlaneGeometry(14,7),new THREE.MeshBasicMaterial({map:lt,fog:false}));led.position.set(15,5,1.02);root.add(led);
+  const igor=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',out:OUT.tee('#f4f4f4','#1f1f1f'),pose:'idle',name:'Igor'});
+  const max=makePerson({skin:'#c89270',hair:'#5a3a22',style:'short',glasses:true,out:OUT.tee('#1a1a1a','#4a6a9a'),pose:'idle',name:'Max',scale:.9});
+  igor.g.position.set(15.9,1,5);max.g.position.set(14.3,1,5.2);root.add(igor.g,max.g);
+  const F=[0,1,2,3,4,5].map(i=>{const f=friend(300+i,'idle');f.g.position.set(4+i*4.3,1,11+(i%2)*4);f.g.rotation.y=r()*6;root.add(f.g);return f});
+  const S={root,center:[15,12],cloudY:null,people:[igor,max,...F]};let k=0,kt=0;
+  S.update=(dt,t)=>{kt+=dt;if(kt>.5){kt=0;drawLED(++k);lt.needsUpdate=true}
+    const ph=Math.floor(t/3)%3;igor.pose=ph===0?'wave':ph===1?'idle':'clap';max.pose=ph===1?'wave':'idle'};
+  S.shots={feira:[shot([15,3.4,15],[15,3,11],[15,3.6,3],[15,3.8,3],7),orbitShot([15.1,0,5.1],4.4,.9,2.2,2.8,2.5,[15.1,2.3,5.1],7),shot([6,6,20],[9,5,17],[15,2.5,5],[15,2.6,5],6.5)]};
+  return S;
+};
+
+/* --- cachorro de blocos reutilizável --- */
+function makeDog(body,belly,head,ear){
+  const dog=new THREE.Group(),dm=c=>new THREE.MeshLambertMaterial({color:c}),db=(w,h,d,x,y,z,c,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dm(c));m.position.set(x,y,z);(par||dog).add(m);return m};
+  db(.5,.42,.85,0,.48,0,body);db(.52,.2,.5,0,.36,.12,belly);
+  const dh=new THREE.Group();dh.position.set(0,.72,.5);dog.add(dh);db(.54,.5,.46,0,0,0,head,dh);db(.26,.16,.12,0,-.1,.27,belly,dh);db(.08,.06,.05,0,-.06,.34,'#111',dh);
+  db(.06,.06,.03,-.12,.06,.235,'#111',dh);db(.06,.06,.03,.12,.06,.235,'#111',dh);
+  db(.12,.4,.22,-.31,-.08,0,ear,dh);db(.12,.4,.22,.31,-.08,0,ear,dh);
+  const tail=new THREE.Group();tail.position.set(0,.7,-.42);dog.add(tail);db(.2,.32,.2,0,.12,-.05,belly,tail);
+  const legs=[[-.16,.3],[.16,.3],[-.16,-.3],[.16,-.3]].map(([x,z])=>db(.15,.3,.15,x,.15,z,belly));
+  return{g:dog,head:dh,tail,legs};
+}
+OUT.tank=(c1,c2)=>({body:(i,j,s)=>{if(j>=10)return c2;if(s==='side')return j<=5?null:c1;if((i===0||i===7)&&j<=5)return null;if(s==='f'&&((j===0&&i>=2&&i<=5)||(j===1&&i>=3&&i<=4)))return null;return c1},
+  arm:()=>null,leg:(i,j)=>j<=5?c2:j===11?'#222':j===10?'#222':null,shoe:'#222',top:c1});
+
+/* --- Salto do Itiquira (abril) --- */
+SCN.falls=()=>{
+  const W=44,H=40,D=44,G=grid(W,H,D),r=rng(91);G.oob=0;
+  const gh=(x,z)=>{if(z<10)return 30+Math.round(fbm(x/6,z/6,2)*5);const pool=Math.hypot(x-22,z-15)<8;if(pool)return 2;return Math.round(4+fbm(x/8,z/8,3)*4+(Math.abs(x-22)>14?(Math.abs(x-22)-14)*1.2:0))};
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){const h=gh(x,z);for(let y=0;y<=h;y++){const top=y===h;
+      G.set(x,y,z,z<10?(top?B.JUNGLE:(((x*3+y*7)%11===0)?B.LEAF:B.GRANITE)):(top?(h<=2?B.STONE:B.GRASS):(y>h-3?B.DIRT:B.STONE)))}
+    if(gh(x,z)<4)for(let y=gh(x,z)+1;y<=3;y++)G.set(x,y,z,B.WATER)}
+  for(let z=13;z<=17;z++)for(let x=19;x<=25;x++)if(Math.hypot(x-22,z-15)<2.6)G.set(x,4,z,B.STONE);
+  for(let i=0;i<30;i++){const x=Math.floor(r()*W),z=10+Math.floor(r()*30);if(Math.hypot(x-22,z-15)<10)continue;const h=gh(x,z);
+    for(let y=h+1;y<h+5;y++)G.set(x,y,z,B.LOG);for(let dy=0;dy<3;dy++)for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++)if(Math.abs(dx)+Math.abs(dz)<4-dy&&!G.get(x+dx,h+4+dy,z+dz))G.set(x+dx,h+4+dy,z+dz,B.LEAF)}
+  for(let z=10;z<D;z++)for(let x=0;x<W;x++){const h=gh(x,z);if(G.get(x,h,z)===B.GRASS&&r()<.3)G.plants.push([x,h+1,z,'tallgrass',.8])}
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const fc=document.createElement('canvas');fc.width=8;fc.height=64;const fx=fc.getContext('2d');
+  for(let y=0;y<64;y++)for(let x=0;x<8;x++){fx.fillStyle=pick(r,['#ffffff','#e6f2ff','#cfe6ff','#b8d8f8','#f4faff']);fx.fillRect(x,y,1,1)}
+  const ft=new THREE.CanvasTexture(fc);ft.magFilter=ft.minFilter=THREE.NearestFilter;ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(1,3);
+  const fall=new THREE.Mesh(new THREE.PlaneGeometry(4,30),new THREE.MeshBasicMaterial({map:ft,transparent:true,opacity:.92}));fall.position.set(22.5,18,10.2);root.add(fall);
+  const rb=new THREE.Group();['#ff3a3a','#ff9a2a','#ffe23a','#4ad04a','#3a8aff','#8a4aff'].forEach((c,i)=>rb.add(new THREE.Mesh(new THREE.TorusGeometry(7-i*.35,.16,6,40,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthWrite:false}))));
+  rb.position.set(22.5,3.4,14);root.add(rb);
+  const n=500,sg=new THREE.BufferGeometry(),sp=new Float32Array(n*3);for(let i=0;i<n;i++)sp.set([20+Math.random()*5,3+Math.random()*6,10+Math.random()*6],i*3);
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));root.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.1,transparent:true,opacity:.7})));
+  const igor=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',glasses:true,out:OUT.tee('#2a44d8','#c8b89a'),pose:'wave',name:'Igor'});
+  const rafa=makePerson({skin:'#d6a07a',hair:'#141414',style:'short',beard:'goatee',glasses:true,out:OUT.tank('#d6a07a','#1f1f1f'),pose:'idle',name:'Rafael',scale:.93});
+  igor.g.position.set(21.6,5,15.4);rafa.g.position.set(23.2,5,15.6);igor.g.rotation.y=rafa.g.rotation.y=Math.PI;root.add(igor.g,rafa.g);
+  const S={root,center:[22,22],cloudY:H+8,people:[igor,rafa]};
+  S.update=(dt,t)=>{ft.offset.y+=dt*1.6;for(let i=0;i<n;i++){sp[i*3+1]+=dt*(.6+(i%4)*.3);if(sp[i*3+1]>9)sp[i*3+1]=3}sg.attributes.position.needsUpdate=true;igor.pose=(t%6)<3?'wave':'idle';rafa.pose=(t%7)<2?'wave':'idle'};
+  S.shots={falls:[shot([22.5,9,34],[22.5,7,26],[22.5,12,10],[22.5,9,12],7.5),orbitShot([22.4,0,15.5],5,1.9,1.1,7,6.2,[22.4,6.3,15.5],7),shot([30,6,22],[26,22,20],[22.4,6,15],[22.5,30,10],7.5)]};
+  return S;
+};
+
+/* --- academia (abril/maio) --- */
+SCN.gym=()=>{
+  const W=20,H=9,D=16,G=grid(W,H,D);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,B.PLANK);G.set(x,8,z,(z%5===2&&x%3===1)?B.LAMP:B.CALB);
+    if(x===0||x===W-1||z===0||z===D-1)for(let y=1;y<8;y++)G.set(x,y,z,y===6&&z===0?B.WB:(z===0&&x>=4&&x<=15&&y>=2&&y<=5)?B.WIN:B.CALB)}
+  for(const[x,z]of[[3,6],[16,6],[3,11],[16,11]]){for(let k=0;k<3;k++)G.set(x+k-1,1,z,B.PLANK);G.set(x-1,2,z,B.CALB);G.set(x+1,2,z,B.CALB)}
+  for(let x=7;x<=12;x++)G.set(x,1,13,B.STONE);
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const neon=new THREE.Mesh(new THREE.BoxGeometry(10,.15,.15),new THREE.MeshBasicMaterial({color:0x5a6aff,fog:false}));neon.position.set(10,7.3,1.1);root.add(neon);
+  const n2=neon.clone();n2.position.set(10,7.3,14.9);root.add(n2);
+  const igor=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',glasses:true,out:OUT.tee('#b8262a','#1a1a1a'),pose:'lift',name:'Igor'});
+  const igor2=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',glasses:true,out:OUT.tank('#1f2a4a','#1a1a1a'),pose:'lift',name:'Igor'});
+  const igor3=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'short',glasses:true,out:OUT.tank('#d8d4cc','#1a1a1a'),pose:'lift',name:'Igor'});
+  for(const p of[igor,igor2,igor3]){p.g.position.set(10,1,6.5);root.add(p.g);
+    const bar=new THREE.Group(),bm=flat('#2a2a2a');const rod=new THREE.Mesh(new THREE.BoxGeometry(1.2,.06,.06),flat('#888'));bar.add(rod);
+    for(const x of[-.55,.55]){const w=new THREE.Mesh(new THREE.BoxGeometry(.12,.34,.34),bm);w.position.x=x;bar.add(w)}p.bar=bar;root.add(bar)}
+  const S={root,center:[10,8],cloudY:null,people:[igor,igor2,igor3],mode:'gym1'};
+  S.update=(dt,t)=>{const m=S.mode;[[igor,'gym1'],[igor2,'gym2'],[igor3,'gym3']].forEach(([q,k])=>{q.g.visible=q.bar.visible=m===k});
+    const p=m==='gym1'?igor:m==='gym2'?igor2:igor3,k=(Math.sin(t*2.2)+1)/2;p.pose='lift';p.lift=k;p.bar.position.set(10,1+1.2+k*.9,6.85)};
+  S.shots={gym:[shot([10,3,14],[10,2.6,11],[10,2.4,6.5],[10,2.5,6.5],6.5),orbitShot([10,0,6.6],4.2,.7,2.4,2.6,2.2,[10,2.3,6.6],7),shot([4,5.5,13],[6,5,12],[10,2,6.5],[10,2.2,6.5],6.5)]};
+  S.shots.gym1=S.shots.gym;S.shots.gym2=S.shots.gym;S.shots.gym3=S.shots.gym;
+  return S;
+};
+
+/* --- quintal com o Chico (maio) --- */
+SCN.yard=()=>{
+  const W=40,H=20,D=40,G=grid(W,H,D),r=rng(55);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,B.DIRT);G.set(x,1,z,(z>34&&x>26)?B.PATH:B.GRASS);
+    if(x===2||z===3||x===37)for(let y=2;y<6;y++)G.set(x,y,z,B.BRICK)}
+  for(let x=10;x<=20;x++)for(let z=5;z<=10;z++)for(let y=2;y<=5;y++){const edge=x===10||x===20||z===5||z===10;if(edge)G.set(x,y,z,(y===3||y===4)&&z===10&&(x===13||x===17)?B.WIN:B.WALLC)}
+  for(let x=9;x<=21;x++)for(let z=4;z<=11;z++)G.set(x,6,z,B.STONEHI);
+  for(const[px,pz]of[[26,8],[29,6],[32,9],[24,12],[34,13]]){const ht=8+Math.floor(r()*3);for(let y=2;y<2+ht;y++)G.set(px,y,pz,B.PALM);const ty=2+ht;G.set(px,ty,pz,B.PLEAF);
+    for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])for(let i=1;i<=3;i++)G.set(px+a*i,ty-(i===3?1:0),pz+b*i,B.PLEAF)}
+  for(let z=12;z<D;z++)for(let x=3;x<37;x++)if(r()<.25)G.plants.push([x,2,z,'tallgrass',.6]);
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const chicoA=makeDog('#d8bf94','#efe0c4','#c9a878','#a8865a');chicoA.g.scale.setScalar(1.3);root.add(chicoA.g);
+  const chicoB=makeDog('#161616','#efe0c4','#c9a878','#a8865a');chicoB.g.scale.setScalar(1.3);root.add(chicoB.g);
+  const hood=new THREE.Mesh(new THREE.BoxGeometry(.6,.3,.5),flat('#161616'));hood.position.set(0,.3,-.05);chicoB.head.add(hood);
+  let chico=chicoA;
+  const tag=makePerson({skin:'#000',hair:'#000',out:OUT.tee('#000','#000'),name:'Chico'});tag.body.visible=false;tag.g.position.set(20,0,22);root.add(tag.g);
+  const S={root,center:[20,20],cloudY:H+10,people:[],mode:'yard'};
+  S.update=(dt,t)=>{chico=S.mode==='hoodie'?chicoB:chicoA;chicoA.g.visible=chico===chicoA;chicoB.g.visible=chico===chicoB;const a=t*.45;chico.g.position.set(20+Math.sin(a)*4,2,22+Math.sin(a*2)*2);chico.g.rotation.y=Math.atan2(Math.cos(a)*4,Math.cos(a*2)*4);
+    chico.tail.rotation.z=Math.sin(t*16)*.7;chico.head.rotation.y=Math.sin(t*1.1)*.3;chico.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*10+i*Math.PI)*.5);
+    tag.g.position.set(chico.g.position.x,chico.g.position.y-1.35,chico.g.position.z)};
+  S.shots={yard:null,hoodie:null};S.shots.yard=[{dur:7,pos:k=>V(chico.g.position.x+3.5-k*1.5,3.3,chico.g.position.z+4),look:()=>chico.g.position.clone().add(V(0,.7,0))},
+    {dur:7,pos:k=>V(chico.g.position.x-1.6,2.4,chico.g.position.z+2.4),look:()=>chico.g.position.clone().add(V(0,.8,0))},
+    shot([30,9,34],[24,6,32],[20,2,20],[20,2,21],7)];S.shots.hoodie=S.shots.yard;
+  return S;
+};
+
+/* --- HydroMonitor: caixa d'água inteligente (julho) --- */
+SCN.tower=()=>{
+  const W=36,H=34,D=36,G=grid(W,H,D),r=rng(66);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,B.DIRT);G.set(x,1,z,(Math.abs(x-18)<2&&z>18)?B.PATH:B.GRASS)}
+  for(const[x,z]of[[15,13],[21,13],[15,19],[21,19]])for(let y=2;y<16;y++)G.set(x,y,z,y%4===0?B.STONEHI:B.STONE);
+  for(let x=14;x<=22;x++)for(let z=12;z<=20;z++)G.set(x,16,z,B.STONEHI);
+  for(let y=2;y<16;y++)G.set(16,y,20,B.PLANK);
+  for(let x=24;x<=28;x++)for(let z=22;z<=26;z++)for(let y=2;y<=5;y++){const e=x===24||x===28||z===22||z===26;if(e)G.set(x,y,z,(y===3||y===4)&&z===26&&x===26?B.WIN:B.WALLC)}
+  for(let x=23;x<=29;x++)for(let z=21;z<=27;z++)G.set(x,6,z,B.STONEHI);
+  for(let i=0;i<14;i++){const x=Math.floor(r()*W),z=Math.floor(r()*D);if(Math.abs(x-18)<10&&z>6)continue;for(let y=2;y<6;y++)G.set(x,y,z,B.LOG);
+    for(let dy=0;dy<3;dy++)for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++)if(Math.abs(dx)+Math.abs(dz)<4-dy&&!G.get(x+dx,6+dy,z+dz))G.set(x+dx,6+dy,z+dz,B.LEAF)}
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,7,24,1,true),new THREE.MeshLambertMaterial({color:0xd8dde2,transparent:true,opacity:.45,side:THREE.DoubleSide}));tank.position.set(18.5,20.5,16.5);root.add(tank);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(3.7,3.7,.3,24),flat('#b8c0c8'));lid.position.set(18.5,24.1,16.5);root.add(lid);
+  const water=new THREE.Mesh(new THREE.CylinderGeometry(3.45,3.45,1,24),new THREE.MeshBasicMaterial({color:0x3a8ee8,transparent:true,opacity:.85}));root.add(water);
+  const esp=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.9),flat('#1f6e3a'));esp.position.set(18.5,24.35,16.5);root.add(esp);
+  const ant=new THREE.Mesh(new THREE.BoxGeometry(.06,.6,.06),flat('#222'));ant.position.set(18.7,24.7,16.3);root.add(ant);
+  const pc=document.createElement('canvas');pc.width=12;pc.height=20;const px=pc.getContext('2d');
+  const drawPhone=lv=>{px.fillStyle='#0e1a3a';px.fillRect(0,0,12,20);px.fillStyle='#cfd8e0';px.fillRect(3,4,6,12);px.fillStyle='#3a8ee8';const h=Math.round(lv*12);px.fillRect(3,16-h,6,h);px.fillStyle='#7aff7a';px.fillRect(4,1,4,1);px.fillStyle='#fff';px.fillRect(5,18,2,1)};
+  drawPhone(.5);const pt=new THREE.CanvasTexture(pc);pt.magFilter=pt.minFilter=THREE.NearestFilter;pt.generateMipmaps=false;
+  const phone=new THREE.Mesh(new THREE.BoxGeometry(.32,.55,.04),[flat('#111'),flat('#111'),flat('#111'),flat('#111'),new THREE.MeshBasicMaterial({map:pt}),flat('#111')]);
+  const igor=makePerson({skin:SKIN_IGOR,hair:HAIR_IGOR,style:'buzz',glasses:true,out:OUT.army,pose:'phone',name:'Igor'});
+  igor.g.position.set(18.5,2,23);igor.g.rotation.y=Math.PI;root.add(igor.g);phone.position.set(0,-11.5/16,1.6/16);phone.rotation.x=Math.PI/2;igor.la.add(phone);
+  const drops=new THREE.Group();for(let i=0;i<14;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.18),new THREE.MeshBasicMaterial({color:0x6ab0ff}));drops.add(d)}root.add(drops);
+  const S={root,center:[18,18],cloudY:H+8,people:[igor]};let pk=0;
+  S.update=(dt,t)=>{const lv=.2+.75*((Math.sin(t*.35)+1)/2);water.scale.y=lv*6.8;water.position.set(18.5,17.1+lv*3.4,16.5);
+    pk+=dt;if(pk>.3){pk=0;drawPhone(lv);pt.needsUpdate=true}
+    const fill=Math.cos(t*.35)>0;drops.visible=fill;drops.children.forEach((d,i)=>{const k=((t*1.5+i/14)%1);d.position.set(18.5+Math.sin(i)*.3,24-k*3,16.5+Math.cos(i)*.3)})};
+  S.shots={hydro:[shot([18.5,14,42],[18.5,17,32],[18.5,19,16.5],[18.5,20.5,16.5],7),orbitShot([18.5,0,16.5],13,1.2,2.4,22,26,[18.5,20,16.5],7.5),
+    shot([18.5,3.4,20.6],[19.4,3.3,20.9],[18.5,3.1,23],[18.5,3.2,23],6),shot([30,4,30],[26,8,28],[18.5,20,16.5],[18.5,21,16.5],7)]};
+  return S;
+};
+
+/* --- Rio de Janeiro --- */
+SCN.rio=()=>{
+  const W=128,D=112,H=72,SEA=10,G=grid(W,H,D),r=rng(21);
+  G.oob=0;
+  const domes=[[18,96,22,16,40],[52,104,20,14,50],[88,96,18,14,34],[118,100,14,16,30],[38,84,10,8,18],[72,86,9,7,16]];
+  const loaf=[108,16,8.5,8,48],urca=[92,27,8,7,22];
+  const domeH=(x,z,d,p)=>{const dd=((x-d[0])/d[2])**2+((z-d[1])/d[3])**2;return dd>=1?0:d[4]*Math.pow(1-dd,p)};
+  const top=new Int16Array(W*D),kind=new Uint8Array(W*D);
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){
+    let h,k=0;
+    const pl=Math.max(domeH(x,z,loaf,.45),domeH(x,z,urca,.55));
+    if(z<34){h=5+Math.floor(z/34*4);k=1}
+    else if(z<46){h=z<38?SEA:SEA+1;k=2}
+    else if(z<50){h=SEA+1;k=3}
+    else if(z<56){h=SEA+1;k=4}
+    else if(z<74){h=SEA+1;k=5}
+    else{let m=0;for(const d of domes)m=Math.max(m,domeH(x,z,d,.6));h=SEA+1+Math.round(m+fbm(x/9,z/9,3)*5-1);k=6}
+    if(pl>0){h=Math.max(h,Math.round(3+pl));k=7}
+    top[x+z*W]=h;kind[x+z*W]=k}
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){
+    const h=top[x+z*W],k=kind[x+z*W];
+    let steep=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+a,zz=z+b;if(xx>=0&&zz>=0&&xx<W&&zz<D)steep=Math.max(steep,Math.abs(top[xx+zz*W]-h))}
+    for(let y=0;y<=h;y++){const dp=h-y;let id=B.STONE;
+      if(k===1||k===2)id=dp<3?B.SAND:B.STONE;
+      else if(k===3)id=dp===0?(Math.floor(z+Math.sin(x*.42)*1.6)%2?B.CALB:B.CALW):B.STONE;
+      else if(k===4)id=dp===0?((z===52||z===53)&&x%4<2?B.CALW:B.ASPH):B.STONE;
+      else if(k===5)id=dp===0?(z<58?B.CALW:B.ASPH):B.STONE;
+      else if(k===6||k===7)id=dp===0?(steep>2||k===7&&steep>1?B.GRANITE:B.JUNGLE):dp<3&&steep<=2?B.DIRT:B.GRANITE;
+      G.set(x,y,z,id)}
+    for(let y=h+1;y<=SEA;y++)G.set(x,y,z,B.WATER)}
+  /* prédios da orla */
+  let x=2;
+  while(x<W-6){if(x>=26&&x<=50){x=51;continue}const w=5+Math.floor(r()*5),d=8+Math.floor(r()*7),hg=10+Math.floor(r()*20),style=pick(r,[B.WALLW,B.WALLC,B.BRICK,B.WALLW]);
+    for(let xx=x;xx<Math.min(W-1,x+w);xx++)for(let z=58;z<58+d;z++){
+      for(let y=SEA+2;y<SEA+2+hg;y++)G.set(xx,y,z,((xx+z)%2===0&&(y-SEA)%3!==1)?B.WIN:style);
+      G.set(xx,SEA+2+hg,z,B.STONEHI)}
+    x+=w+1+Math.floor(r()*2)}
+  /* Arcos da Lapa */
+  for(let ax=24;ax<=52;ax++)for(let z=64;z<=65;z++){
+    for(let y=0;y<17;y++){const m=(ax-24)%4,yy=SEA+2+y;
+      let solid=true;
+      if(m!==0&&y<7)solid=!(y<5||(y===5&&m===2)||(y===6&&false));
+      if(m!==0&&y>=8&&y<=14)solid=!(y<=12||(y===13&&m===2));
+      if(y===7||y===15)solid=true;
+      if(solid)G.set(ax,yy,z,y===16?B.STONEHI:B.WALLW)}}
+  for(let ax=24;ax<=52;ax++)for(let z=58;z<64;z++)G.set(ax,SEA+1,z,B.CALW);
+  /* mata nos morros */
+  for(let z=74;z<D;z++)for(let x=0;x<W;x++){const h=top[x+z*W];if(G.get(x,h,z)===B.JUNGLE&&r()<.05){
+    for(let dy=1;dy<=2;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)if(r()<.8&&!G.get(x+dx,h+dy,z+dz))G.set(x+dx,h+dy,z+dz,B.LEAF)}}
+  /* palmeiras */
+  for(let px=5;px<W-4;px+=8+Math.floor(r()*4)){if(px>84&&px<100)continue;const pz=43,ht=7+Math.floor(r()*3);let cx=px;
+    for(let y=SEA+2;y<SEA+2+ht;y++){if(y-SEA>5&&r()<.3)cx+=1;G.set(cx,y,pz,B.PALM)}
+    const ty=SEA+2+ht;G.set(cx,ty,pz,B.PLEAF);
+    for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]])for(let i=1;i<=3;i++)G.set(cx+a*i,ty-(i===3?1:0),pz+b*i,B.PLEAF)}
+  const root=new THREE.Group();root.add(meshGrid(G));
+  /* bondinho */
+  const t1=V(urca[0]+.5,3+urca[4]+1.5,urca[1]+.5),t2=V(loaf[0]+.5,3+loaf[4]+1.5,loaf[1]+.5);
+  const cable=new THREE.Line(new THREE.BufferGeometry().setFromPoints([t1.clone().add(V(0,2,0)),t2.clone().add(V(0,2,0))]),new THREE.LineBasicMaterial({color:0x222222}));root.add(cable);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.1,1),flat('#d9d2c0'));root.add(cab);
+  const igor=IGOR('casual','walk','Igor'),rafa=RAFA('jeans','walk','Rafael');root.add(igor.g,rafa.g);
+  let jy=0;for(let y=H-1;y>0;y--)if(G.get(52,y,104)&&G.get(52,y,104)!==B.LEAF){jy=y+1;break}
+  const jesus=makePerson({skin:'#d8a882',hair:'#5a3a22',style:'long',beard:true,out:OUT.robe,pose:'bless',eye:'#3a2416',scale:4.2});
+  jesus.g.position.set(52.5,jy,104.5);jesus.g.rotation.y=Math.PI;root.add(jesus.g);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({color:0xfff2c0,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})()}));
+  halo.scale.set(12,12,1);halo.position.set(52.5,jy+7.6,104.5);root.add(halo);
+  /* elenco do ano para o tchau final */
+  const gy=(x,z)=>{x=Math.floor(x);z=Math.floor(z);for(let y=H-1;y>0;y--){const b=G.get(x,y,z);if(b&&b!==B.LEAF&&b!==B.PLEAF&&b!==B.PALM&&b!==B.WATER)return y+1}return SEA+2};
+  const cast=new THREE.Group();root.add(cast);const crew=[];
+  const CREW=[
+    {skin:'#c99a76',hair:'#9b9b97',style:'short',pony:'#6e5034',out:OUT.tee('#c9ccd4','#3a3a3a'),name:'Mamãe'},
+    {skin:'#d9a882',hair:'#b98a3e',style:'long',out:OUT.tee('#2a9ad8','#c8202a'),name:'Vovó',scale:.92},
+    {skin:'#e0b896',hair:'#e8e8e8',style:'short',glasses:true,out:OUT.tank('#f4f4f4','#d8c8a8'),name:'Dona Durvalina',scale:.9},
+    {skin:'#c99272',hair:'#3a2a1e',style:'side',pony:'#8a6a3a',out:OUT.tee('#f4eeee','#e6dede'),name:'Sogra'},
+    null,
+    {skin:'#c89270',hair:'#5a3a22',style:'short',glasses:true,out:OUT.tee('#1a1a1a','#4a6a9a'),name:'Max',scale:.9},
+    {skin:'#e4b894',hair:'#a07a4a',style:'long',glasses:true,out:OUT.tee('#3a4a2a','#2a3a5a'),name:'Cunhada',scale:.88},
+    {skin:'#e0b090',hair:'#4a2e1c',style:'long',out:OUT.tee('#141414','#141414'),name:'Thalya',scale:.92},
+    {skin:'#c08860',hair:'#2a1c14',style:'short',out:OUT.tee('#5a3a24','#2a2a2a'),name:'Samuel',scale:.72}];
+  const xs=[58.2,59.4,60.6,61.8,0,66.6,67.8,69,70.2];
+  CREW.forEach((c,i)=>{if(!c)return;const P=makePerson(Object.assign({pose:'wave'},c));P.g.position.set(xs[i],gy(xs[i],40),39.9+(i%2)*.5);P.g.rotation.y=Math.PI+(xs[i]<64?-.12:.12);P.ph=i*.7;cast.add(P.g);crew.push(P)});
+  const chico=makeDog('#d8bf94','#efe0c4','#c9a878','#a8865a');chico.g.scale.setScalar(.75);chico.g.position.set(64.8,gy(64.8,38.6),38.6);chico.g.rotation.y=Math.PI;cast.add(chico.g);
+  {const c=document.createElement('canvas'),x=c.getContext('2d');c.width=120;c.height=40;x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,120,40);x.font='28px "Pixelify Sans",monospace';x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.fillText('Chico',60,21);
+    const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false}));sp.scale.set(.96,.32,1);sp.position.set(64.8,gy(64.8,38.6)+1.45,38.6);cast.add(sp)}
+  cast.visible=false;
+  const S={root,center:[64,56],cloudY:H+12,people:[igor,rafa,jesus,...crew],mode:'menu'};
+  S.update=(dt,t)=>{
+    const k=(Math.sin(t*.12)+1)/2;cab.position.lerpVectors(t1,t2,k).add(V(0,1.3,0));
+    if(S.mode==='menu'){const wx=16+((t*1.3)%96);igor.pose=rafa.pose='walk';
+      igor.g.position.set(wx,SEA+2,47.6);rafa.g.position.set(wx-.2,SEA+2,48.7);igor.g.rotation.y=rafa.g.rotation.y=Math.PI/2}
+    else{igor.g.position.set(64.2,gy(64.2,39.5),39.5);rafa.g.position.set(65.4,gy(65.4,39.7),39.7);igor.g.rotation.y=Math.PI+.15;rafa.g.rotation.y=Math.PI-.2;
+      igor.pose='wave';rafa.pose=(t%5)<3.5?'wave':'jump'}
+    cast.visible=S.mode!=='menu';
+    if(cast.visible){const hop=Math.abs(Math.sin(t*4.5));chico.g.position.y=gy(64.8,38.6)+hop*.35;chico.tail.rotation.z=Math.sin(t*18)*.8;chico.head.rotation.z=Math.sin(t*2.2)*.25;
+      chico.legs[0].rotation.x=-1.6+Math.sin(t*9)*.5;chico.legs[1].rotation.x=Math.sin(t*10)*.3;chico.legs[2].rotation.x=chico.legs[3].rotation.x=0}};
+  const ig=()=>igor.g.position;
+  S.shots={
+    menu:[
+      shot([64,19,-8],[64,15.5,22],[64,20,80],[64,17,90],8),
+      {dur:8,pos:(k)=>ig().clone().add(V(-4.2+k*.8,1.7,3.2)),look:()=>ig().clone().add(V(3.5,1.3,-1.5))},
+      orbitShot([104,0,20],32,1.75,2.55,14,32,[104,28,18],8),
+      shot([37,13.4,53],[39,14.6,56.5],[38,17,66],[38,20,66],7),
+      {dur:8,pos:k=>V(L(30,44,k),L(46,58,k),L(70,78,k)),look:()=>V(52.5,jy+5,104.5)},
+      shot([40,58,-24],[78,50,-14],[60,18,72],[70,18,70],8)],
+    final:[
+      {dur:7.5,pos:k=>V(64.4,ig().y+3.4-k*1.1,27+k*5),look:()=>V(64.4,ig().y+1.2,39.8)},
+      {dur:8,pos:k=>V(L(57,71.5,k),ig().y+1.4,36.6),look:k=>V(L(59,70.5,k),ig().y+1,40)},
+      {dur:5,pos:k=>V(64.8,ig().y+.9,35.8+k*.6),look:()=>V(64.8,ig().y+.3,38.6)},
+      orbitShot([64.8,0,40],9,-1.25,-.45,13,17,[64.8,13,40],7),
+      shot([40,24,22],[58,30,16],[64,14,40],[64,14,34],7)]};
+  return S;
+};
+
+/* --- festa de parabéns --- */
+SCN.party=()=>{
+  const W=26,H=12,D=22,G=grid(W,H,D),r=rng(5);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,B.PLANK);G.set(x,9,z,(x%6===3&&z%6===3)?B.LAMP:B.PLANK);
+    if(x===0||x===W-1||z===0||z===D-1)for(let y=1;y<9;y++){const win=y>=3&&y<=5&&((x===0||x===W-1)?z%5===2||z%5===3:x%5===2||x%5===3);G.set(x,y,z,win?B.WIN:y===1?B.PLANK:B.WALLC)}}
+  for(let x=9;x<=16;x++)for(let z=8;z<=10;z++)G.set(x,2,z,B.PLANK);
+  for(const[x,z]of[[9,8],[16,8],[9,10],[16,10]])G.set(x,1,z,B.LOG);
+  G.set(12,3,9,B.CAKE);G.set(13,3,9,B.CAKE);
+  for(let x=2;x<W-2;x++)G.set(x,7,1,[B.WR,B.WY,B.WB,B.WG][x%4]);
+  for(const[x,z]of[[2,3],[3,2],[22,3],[23,4],[2,17],[23,17],[3,18]])for(let y=5;y<=6;y++)G.set(x,y+(x+z)%2,z,pick(r,[B.WR,B.WY,B.WB,B.WG]));
+  for(const[x,z]of[[3,12],[22,12],[4,13]])G.set(x,1,z,pick(r,[B.WR,B.WB,B.WG]));
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const igor=IGOR('casual','wave','Igor'),rafa=RAFA('jeans','clap','Rafael');
+  rafa.g.position.set(12.5,1,13);igor.g.position.set(14.3,1,13.4);igor.g.rotation.y=-.25;
+  const F=[[6.5,11,.6,'clap'],[19,11,-.6,'jump'],[8.6,14.6,.9,'jump'],[17.2,15,-.9,'clap'],[12.5,6.8,0,'clap'],[10.4,13.5,.3,'jump']].map(([x,z,ry,p],i)=>{const f=friend(100+i,p);f.g.position.set(x,1,z);f.g.rotation.y=ry;root.add(f.g);return f});
+  root.add(igor.g,rafa.g);
+  const n=500,pg=new THREE.BufferGeometry(),pp=new Float32Array(n*3),pc=new Float32Array(n*3);
+  const cols=[[.9,.2,.2],[1,.8,.2],[.25,.4,.95],[.3,.8,.3],[1,.5,.8]];
+  for(let i=0;i<n;i++){pp.set([1+Math.random()*24,1+Math.random()*8,1+Math.random()*20],i*3);pc.set(cols[i%5],i*3)}
+  pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
+  const conf=new THREE.Points(pg,new THREE.PointsMaterial({size:.12,vertexColors:true}));root.add(conf);
+  const chefe=makePerson({skin:'#a8704a',hair:'#1a1a1a',style:'buzz',out:OUT.tee('#1a1a1a','#3a3a3a'),pose:'wave',name:'Chefe'});chefe.g.position.set(12.5,1,13);root.add(chefe.g);
+  const S={root,center:[13,11],cloudY:null,people:[igor,rafa,chefe,...F],mode:'party'};
+  S.update=(dt,t)=>{for(let i=0;i<n;i++){pp[i*3+1]-=dt*(.8+(i%7)*.12);pp[i*3]+=Math.sin(t*2+i)*dt*.3;if(pp[i*3+1]<1)pp[i*3+1]=8.8}pg.attributes.position.needsUpdate=true;
+    const cf=S.mode==='chefe';chefe.g.visible=cf;rafa.g.visible=!cf;
+    if(cf){chefe.pose=(t%8)<4?'wave':'jump';igor.g.position.set(10.6,1,13.4);igor.pose='jump'}else{igor.g.position.set(14.3,1,13.4);rafa.pose=(t%8)<4?'wave':'jump';igor.pose='clap'}};
+  S.shots={chefe:null,party:[
+    shot([12.5,3.4,20.5],[12.5,2.9,16.8],[12.8,2.5,12],[12.8,2.6,12.5],7),
+    orbitShot([13,0,13],5.2,.6,2.2,3.6,3,[13,2.4,13],7),
+    shot([14.2,1.5,15.8],[11.6,1.6,15.6],[13,3,12.8],[12.6,3.1,12.8],6),
+    shot([23,7.6,20],[20.5,7,18.5],[12,2,11],[12.5,2,11],7)]};
+  S.shots.chefe=S.shots.party;
+  return S;
+};
+
+/* --- consultório do Dr. Rafael --- */
+SCN.clinic=()=>{
+  const W=18,H=10,D=16,G=grid(W,H,D);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){G.set(x,0,z,B.TILE);G.set(x,8,z,(x%5===2&&z%5===2)?B.LAMP:B.WALLW);
+    if(x===0||x===W-1||z===0||z===D-1)for(let y=1;y<8;y++){const win=y>=3&&y<=5&&(z===0&&(x%6===2||x%6===3));G.set(x,y,z,win?B.WIN:y===1?B.STONEHI:B.WALLW)}}
+  for(let x=2;x<=4;x++){G.set(x,1,3,B.PLANK);G.set(x,2,3,B.WB);}G.set(2,2,3,B.WALLW);
+  for(let z=2;z<=4;z++)for(let y=1;y<=3;y++)G.set(15,y,z,B.WALLW);G.set(15,3,3,B.WR);
+  for(let x=7;x<=10;x++)G.set(x,2,4,B.PLANK);G.set(7,1,4,B.LOG);G.set(10,1,4,B.LOG);G.set(9,3,4,B.WIN);
+  for(let x=12;x<=13;x++)for(let y=4;y<=5;y++)G.set(x,y,1,(x+y)%2?B.WR:B.WALLW);
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const doc=RAFA('coat','talk','Dr. Rafael Leandro');doc.g.position.set(8.5,1,7);
+  const igor=IGOR('casual','idle','Igor');igor.g.position.set(10.6,1,9.6);igor.g.rotation.y=-2.4;doc.g.rotation.y=.35;
+  root.add(doc.g,igor.g);
+  const S={root,center:[9,8],cloudY:null,people:[doc,igor]};
+  S.update=(dt,t)=>{doc.pose=(t%7)<4?'talk':'wave';igor.pose=(t%9)<5?'idle':'clap'};
+  S.shots={clinic:[
+    shot([8.6,3,14.4],[8.6,2.7,11.6],[8.6,2.5,7],[8.6,2.6,7],6.5),
+    orbitShot([9,0,8],4.6,.9,2.1,2.9,2.5,[8.8,2.3,7.6],7),
+    shot([12.5,1.4,11],[13.2,1.5,10],[8.5,2.7,7],[8.5,2.8,7],6)]};
+  return S;
+};
+
+/* --- show de Natal na arena (cantora original) --- */
+SCN.arena=()=>{
+  const W=64,H=34,D=60,G=grid(W,H,D),r=rng(44);G.oob=0;
+  for(let z=0;z<D;z++)for(let x=0;x<W;x++){
+    G.set(x,0,z,B.STONEHI);
+    if(z>=44){const ty=Math.min(12,Math.floor((z-44)*.8)+1);for(let y=1;y<=ty;y++)G.set(x,y,z,y===ty?((x%3===0)?B.PLANK:B.WR):B.STONE)}
+    if(x<=1||x>=W-2){const ty=Math.max(0,Math.min(10,7-Math.floor(z/8)))+3;for(let y=1;y<=ty;y++)G.set(x,y,z,B.WR)}
+    if(z===0||x===0||x===W-1)for(let y=1;y<30;y++)G.set(x,y,z,z===0?(y>4&&y<26&&x>14&&x<50?(((x+y)%9===0)?B.LAMP:((x*7+y*3)%23===0?B.WY:B.WR)):B.CALB):B.CALB);
+    if(z>=1&&z<=18&&x>=12&&x<=51)for(let y=1;y<=3;y++)G.set(x,y,z,y===3?B.PLANK:B.CALB);
+    G.set(x,30,z,(x%8===4&&z%8===4)?B.LAMP:B.CALB)}
+  for(let x=12;x<=51;x++)G.set(x,3,18,x%2?B.LAMP:B.WR);
+  for(let x=13;x<=50;x+=1)if((x%6)<3)G.set(x,24-Math.round(Math.sin((x-13)/37*Math.PI)*4),1,B.WG);
+  const tree=(tx,tz,base,hgt)=>{for(let y=base;y<base+2;y++)G.set(tx,y,tz,B.LOG);
+    for(let y=base+2;y<base+hgt;y++){const rad=(base+hgt-y)*.42+.5;for(let dz=-6;dz<=6;dz++)for(let dx=-6;dx<=6;dx++){const d=Math.hypot(dx,dz);if(d<=rad)
+      G.set(tx+dx,y,tz+dz,d>rad-1.2&&r()<.16?pick(r,[B.WR,B.WY,B.LAMP,B.WALLW]):B.LEAF)}}
+    G.set(tx,base+hgt,tz,B.LAMP);G.set(tx,base+hgt+1,tz,B.LAMP)};
+  tree(8,12,1,16);tree(55,12,1,16);tree(18,6,4,11);tree(45,6,4,11);
+  for(let i=0;i<14;i++){const x=6+Math.floor(r()*52),z=19+Math.floor(r()*3);G.set(x,1,z,pick(r,[B.WR,B.WY,B.WALLW]))}
+  const root=new THREE.Group();root.add(meshGrid(G));
+  const diva=makePerson({skin:'#f1cfb2',hair:'#ecd08a',style:'long',out:OUT.gown,pose:'sing',mic:'#f4f4f4',lips:'#c2565e',eye:'#3a2a1a',name:'Diva do Natal'});
+  diva.g.position.set(32,4,11);root.add(diva.g);
+  const dancers=[22.5,26.5,37.5,41.5].map((x,i)=>{const d=makePerson({skin:pick(r,['#a8704a','#e8b48a','#7a4a2e','#d9a37a']),hair:'#1a1a1a',style:'buzz',out:OUT.tee('#f4f4f4','#f0f0f0'),pose:'clap',scale:.95});d.g.position.set(x,4,7);d.ph=i;root.add(d.g);return d});
+  const igor=IGOR('casual','clap','Igor'),rafa=RAFA('jeans','clap','Rafael');
+  igor.g.position.set(31,1,26.5);rafa.g.position.set(33,1,26.8);igor.g.rotation.y=rafa.g.rotation.y=Math.PI;root.add(igor.g,rafa.g);
+  /* plateia instanciada */
+  const spots=[];
+  for(let z=22;z<44;z+=1.4)for(let x=4;x<60;x+=1.3){if(x>27&&x<37&&z>23)continue;if(r()<.75)spots.push([x+r()*.5,1,z+r()*.5])}
+  for(let z=45;z<D-1;z+=1.3)for(let x=4;x<60;x+=1.3){if(r()<.6)spots.push([x,Math.min(12,Math.floor((z-44)*.8)+1)+1,z])}
+  const nC=spots.length,bodyI=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,1.3,.35),new THREE.MeshLambertMaterial(),nC),headI=new THREE.InstancedMesh(new THREE.BoxGeometry(.45,.45,.45),new THREE.MeshLambertMaterial(),nC);
+  const cTmp=new THREE.Color(),mTmp=new THREE.Matrix4();
+  spots.forEach((p,i)=>{cTmp.set(pick(r,['#c0302a','#f2f2f2','#2a2a2a','#3a5a9a','#d9a030','#2a7a4a']));bodyI.setColorAt(i,cTmp);cTmp.set(pick(r,['#f1c6a0','#d9a37a','#a8704a','#7a4a2e']));headI.setColorAt(i,cTmp)});
+  root.add(bodyI,headI);
+  /* canhões de luz */
+  const beams=[];for(const[x,c]of[[18,0xfff0d0],[32,0xffffff],[46,0xffd0d0],[25,0xff8080],[39,0xfff0d0]]){
+    const m=new THREE.Mesh(new THREE.ConeGeometry(2.6,28,18,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+    const p=new THREE.Group();p.position.set(x,30,14);m.position.y=-14;p.add(m);root.add(p);beams.push(p)}
+  /* confete branco como neve */
+  const n=1800,sg=new THREE.BufferGeometry(),sp=new Float32Array(n*3);for(let i=0;i<n;i++)sp.set([2+Math.random()*60,Math.random()*29,2+Math.random()*56],i*3);
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));root.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.14})));
+  const S={root,center:[32,30],cloudY:null,people:[diva,...dancers,igor,rafa]};
+  S.update=(dt,t)=>{
+    for(let i=0;i<n;i++){sp[i*3+1]-=dt*(.9+(i%5)*.2);sp[i*3]+=Math.sin(t*1.7+i)*dt*.35;if(sp[i*3+1]<.5)sp[i*3+1]=29}sg.attributes.position.needsUpdate=true;
+    beams.forEach((b,i)=>{b.rotation.z=Math.sin(t*.6+i*1.3)*.35;b.rotation.x=Math.cos(t*.5+i)*.25});
+    for(let i=0;i<nC;i++){const p=spots[i],j=Math.max(0,Math.sin(t*5+i*1.7))*.25;
+      mTmp.makeTranslation(p[0],p[1]+.65+j,p[2]);bodyI.setMatrixAt(i,mTmp);mTmp.makeTranslation(p[0],p[1]+1.55+j,p[2]);headI.setMatrixAt(i,mTmp)}
+    bodyI.instanceMatrix.needsUpdate=headI.instanceMatrix.needsUpdate=true};
+  S.shots={show:[
+    shot([32.2,3.7,32.5],[32.2,3.4,29.6],[32,6.4,11],[32,6.1,11],7.5),
+    shot([22,5.6,21.5],[42,5.6,21.5],[32,6,11],[32,6.2,11],7),
+    orbitShot([32,0,11],5.5,.8,2.3,6.4,5.8,[32,6.1,11],7),
+    shot([54,8,52],[46,22,44],[32,6,14],[32,8,10],7.5)]};
+  return S;
+};
+
+/* ================= renderização ================= */
+const scene=new THREE.Scene();
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a7a5a,.95);const dir=new THREE.DirectionalLight(0xffffff,.55);dir.position.set(.5,1,.7);scene.add(hemi,dir);
+const clouds=cloudsMesh();scene.add(clouds.g);
+const sun=new THREE.Mesh(new THREE.PlaneGeometry(22,22),new THREE.MeshBasicMaterial({color:0xfff4a8,fog:false}));scene.add(sun);
+const gc=document.createElement('canvas');gc.width=gc.height=128;{const x=gc.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.18,'rgba(255,255,255,.55)');gr.addColorStop(.5,'rgba(255,255,255,.14)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,128,128)}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));scene.add(glow);
+const stg=new THREE.BufferGeometry(),stp=[];{const r=rng(3);for(let i=0;i<600;i++){const a=r()*6.28,b=r()*1.3+.1,R=250;stp.push(Math.cos(a)*Math.cos(b)*R,Math.sin(b)*R,Math.sin(a)*Math.cos(b)*R)}}
+stg.setAttribute('position',new THREE.Float32BufferAttribute(stp,3));
+const stars=new THREE.Points(stg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:0}));scene.add(stars);
+const MODES={
+  day:{sky:0x9cc4ff,tint:[1,1,1],fog:[30,140],stars:0,sun:0xfff4a8,sd:[.4,.5,.75],ss:1,hemi:[0xffffff,.95],dl:.55},
+  sunset:{sky:0xf0a070,tint:[1,.84,.72],fog:[30,150],stars:0,sun:0xffc06a,sd:[-.1,.07,-1],ss:1.7,gl:1,hemi:[0xffd0a0,.8],dl:.5},
+  night:{sky:0x0c1432,tint:[.3,.36,.6],fog:[22,90],stars:1,sun:0xdfe6ff,sd:[-.4,.6,.7],ss:.6,hemi:[0x8090ff,.35],dl:.15},
+  interior:{sky:0x140e0a,tint:[1,.94,.86],fog:[16,60],stars:0,sun:null,hemi:[0xffe6c8,1.05],dl:.45},
+  clinic:{sky:0x101418,tint:[1,1,1],fog:[16,60],stars:0,sun:null,hemi:[0xffffff,1.1],dl:.45},
+  arena:{sky:0x08060a,tint:[1,.95,.95],fog:[30,110],stars:0,sun:null,hemi:[0xffe0e0,.95],dl:.5},
+  snow:{sky:0x1d2a54,tint:[.62,.68,.92],fog:[18,85],stars:.8,sun:0xdfe6ff,sd:[.5,.5,-.7],ss:.6,hemi:[0xb0c0ff,.6],dl:.3}};
+const SLIDEMODE={'rio:menu':'day','salon:salon':'clinic','salon:vovo':'clinic','salon:sogra':'clinic','salon:samuel':'clinic','salon:thalya':'clinic','expo:feira':'arena','living:dog':'interior','forest:run':'day','forest:via':'day','falls:falls':'day','gym:gym1':'arena','gym:gym2':'arena','gym:gym3':'arena','yard:yard':'sunset','yard:hoodie':'day','party:chefe':'interior','tower:hydro':'day','living:croche':'interior','living:living':'interior','forest:truck':'day','forest:valley':'night','party:party':'interior','clinic:clinic':'clinic','arena:show':'arena','rio:final':'sunset'};
+
+const canvas=document.getElementById('world');
+const ren=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
+const DPR=Math.min(devicePixelRatio||1,innerWidth<700?1.5:2);ren.setPixelRatio(DPR);
+let rt=null;
+const post=new THREE.ShaderMaterial({
+  uniforms:{tC:{value:null},tD:{value:null},cn:{value:.1},cf:{value:600},focus:{value:12},res:{value:new THREE.Vector2(1,1)},maxR:{value:6*DPR}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`varying vec2 vUv;uniform sampler2D tC;uniform sampler2D tD;uniform float cn,cf,focus,maxR;uniform vec2 res;
+  float lin(vec2 uv){float z=texture2D(tD,uv).x*2.-1.;return 2.*cn*cf/(cf+cn-z*(cf-cn));}
+  void main(){
+    float d=lin(vUv);
+    float coc=clamp(abs(d-focus)/max(d,.5)*1.15-.08,0.,1.);
+    vec3 col=texture2D(tC,vUv).rgb;float tot=1.;
+    for(int i=0;i<20;i++){float fi=float(i);float a=fi*2.39996;float rr=sqrt((fi+.5)/20.);
+      vec2 uv2=vUv+vec2(cos(a),sin(a))*rr*coc*maxR/res;float d2=lin(uv2);
+      float w=d2<d-1.?clamp(abs(d2-focus)/max(d2,.5),0.,1.):1.;
+      col+=texture2D(tC,uv2).rgb*w;tot+=w;}
+    col/=tot;
+    vec3 bl=vec3(0.);
+    for(int i=0;i<16;i++){float fi=float(i);float a=fi*2.39996+.7;float rr=.3+.7*sqrt((fi+.5)/16.);
+      vec3 c2=texture2D(tC,vUv+vec2(cos(a),sin(a))*rr*maxR*3.5/res).rgb;bl+=max(c2-.8,0.);}
+    col+=bl/16.*1.9;
+    float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.18);
+    col=(col-.5)*1.06+.5;col*=vec3(1.04,1.,.94);
+    vec2 q=vUv-.5;col*=1.-dot(q,q)*.55;
+    gl_FragColor=vec4(clamp(col,0.,1.),1.);
+  }`,depthTest:false,depthWrite:false});
+const pScene=new THREE.Scene(),oCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+pScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
+function makeRT(w,h){if(rt){rt.depthTexture.dispose();rt.dispose()}
+  rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+  rt.depthTexture=new THREE.DepthTexture(w,h);rt.depthTexture.type=THREE.UnsignedIntType;
+  post.uniforms.tC.value=rt.texture;post.uniforms.tD.value=rt.depthTexture;post.uniforms.res.value.set(w,h)}
+const cam=new THREE.PerspectiveCamera(70,1,.1,600);
+scene.fog=new THREE.Fog(0x9cc4ff,30,140);scene.background=new THREE.Color(0x9cc4ff);
+function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);makeRT(Math.floor(w*DPR),Math.floor(h*DPR));cam.aspect=w/h;cam.fov=w<h?84:66;cam.updateProjectionMatrix()}
+size();addEventListener('resize',size);
+
+const fade=document.getElementById('fade');
+const built={};
+function getScene(name){if(!built[name]){built[name]=SCN[name]();built[name].root.visible=false;scene.add(built[name].root)}return built[name]}
+let act=null,shots=[],si=0,shotT=0,paused=true,mode=MODES.day,sceneT=0;
+const look=V(0,0,0),sunDir=V(0,0,0);
+function startShot(i){si=i%shots.length;shotT=0;const s=shots[si];if(s.start)s.start()}
+W3.setSlide=key=>{
+  if(!key){paused=true;return}
+  const[name,sk]=key.split(':');const S=getScene(name);
+  if(act&&act!==S)act.root.visible=false;act=S;S.root.visible=true;paused=false;
+  if(S.mode!==undefined)S.mode=sk;
+  shots=S.shots[sk];startShot(0);
+  mode=MODES[SLIDEMODE[key]];
+  scene.background.setHex(mode.sky);scene.fog.color.setHex(mode.sky);scene.fog.near=mode.fog[0];scene.fog.far=mode.fog[1];
+  for(const m of[mO,mL,mW])m.color.setRGB(...mode.tint);
+  clouds.m.color.setRGB(...mode.tint);clouds.g.visible=S.cloudY!=null;
+  if(S.cloudY!=null){clouds.base=[S.center[0]-clouds.span,S.center[1]-clouds.span/2];clouds.g.position.y=S.cloudY}
+  stars.material.opacity=mode.stars;sun.visible=glow.visible=!!mode.sun;
+  if(mode.sun){sun.material.color.setHex(mode.sun);sun.scale.setScalar(mode.ss);sunDir.set(...mode.sd).normalize();glow.material.color.setHex(mode.sun);glow.material.opacity=mode.gl||.7;glow.scale.setScalar(150*mode.ss)}
+  hemi.color.setHex(mode.hemi[0]);hemi.intensity=mode.hemi[1];dir.intensity=mode.dl;
+  fade.style.opacity=0;
+};
+W3.jump=i=>{if(shots&&shots.length>i){startShot(i);cutting=false}};
+W3.prebuild=()=>{const q=['salon','living','forest','expo','falls','gym','yard','tower','party','clinic','arena'];const step=()=>{const n=q.shift();if(!n)return;try{getScene(n)}catch(e){console.warn(e)}setTimeout(step,400)};setTimeout(step,1500)};
+W3.ok=true;
+let last=performance.now(),cutting=false;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(document.hidden||paused||!act)return;
+  U.time.value+=dt;sceneT+=dt;shotT+=dt;
+  const s=shots[si];
+  if(shotT>s.dur-.3&&!cutting&&shots.length>1){cutting=true;fade.style.transition='opacity .28s';fade.style.opacity=1}
+  if(shotT>s.dur){startShot(si+1);cutting=false;fade.style.opacity=0}
+  if(act.update)act.update(dt,sceneT);
+  for(const p of act.people||[])animate(p,sceneT);
+  const sh=shots[si],k=ease(shotT/sh.dur);
+  cam.position.copy(sh.pos(k,shotT));look.copy(sh.look(k,shotT));cam.lookAt(look);
+  post.uniforms.focus.value=cam.position.distanceTo(look);post.uniforms.cf.value=cam.far;
+  if(clouds.g.visible)clouds.g.position.set(clouds.base[0]+((U.time.value*.9)%clouds.span),clouds.g.position.y,clouds.base[1]);
+  stars.position.copy(cam.position);
+  if(sun.visible){sun.position.copy(cam.position).addScaledVector(sunDir,200);sun.lookAt(cam.position);glow.position.copy(cam.position).addScaledVector(sunDir,190)}
+  ren.setRenderTarget(rt);ren.render(scene,cam);ren.setRenderTarget(null);ren.render(pScene,oCam);
+}
+requestAnimationFrame(frame);
+}
+if(!W3.ok)document.getElementById('fade').style.opacity=0;
+
+/* ================= som sintetizado ================= */
+let ctx=null,on=true,nb=null;
+function ac(){
+  if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();
+    nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+  if(ctx.state==='suspended')ctx.resume();return ctx;
+}
+function env(g,t,a,peak,dur){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dur)}
+function noise(t,dur,f,q,peak,type){
+  const s=ctx.createBufferSource();s.buffer=nb;s.playbackRate.value=rnd(.8,1.2);
+  const fl=ctx.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q;
+  const g=ctx.createGain();env(g,t,.004,peak,dur);
+  s.connect(fl).connect(g).connect(ctx.destination);s.start(t,rnd(0,.5));s.stop(t+dur+.05);
+}
+function tone(t,f,dur,type,peak,f2){
+  const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  const g=ctx.createGain();env(g,t,.008,peak,dur);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.05);
+}
+const S={
+  brk(){const t=ctx.currentTime;for(let i=0;i<4;i++)noise(t+i*.035,.09,rnd(700,1600),.7,.5,'lowpass');tone(t,140,.12,'square',.08,60)},
+  hit(){const t=ctx.currentTime;noise(t,.05,rnd(1200,2200),1.2,.35)},
+  rattle(){const t=ctx.currentTime;for(let i=0;i<11;i++){const k=t+i*.032+rnd(0,.02);noise(k,.035,rnd(2400,4600),9,.55);tone(k,rnd(900,1500),.025,'square',.05)}
+    noise(t+.42,.12,500,1,.25,'lowpass')},
+  xp(){const t=ctx.currentTime,f=rnd(1250,2100);tone(t,f,.16,'sine',.18);tone(t,f*2,.08,'sine',.05)},
+  lvl(){const t=ctx.currentTime;[523,659,784,1047,1319].forEach((f,i)=>{tone(t+i*.09,f,.35,'triangle',.18);tone(t+i*.09,f*2,.2,'sine',.04)})},
+  creak(){const t=ctx.currentTime;const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(150,t+.25);o.frequency.linearRampToValueAtTime(100,t+.45);
+    const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=28;lg.gain.value=30;l.connect(lg).connect(o.frequency);
+    const fl=ctx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=700;fl.Q.value=3;const g=ctx.createGain();env(g,t,.03,.35,.5);
+    o.connect(fl).connect(g).connect(ctx.destination);o.start(t);l.start(t);o.stop(t+.55);l.stop(t+.55);noise(t+.45,.12,260,1,.6,'lowpass')},
+  pop(){const t=ctx.currentTime;tone(t,500,.08,'sine',.2,1300)},
+  ach(){const t=ctx.currentTime;tone(t,784,.18,'square',.06);tone(t+.12,1175,.3,'square',.06);tone(t+.12,1568,.3,'sine',.05)},
+  click(){const t=ctx.currentTime;noise(t,.03,2600,1,.45);noise(t,.02,900,1,.3,'lowpass');tone(t,1050,.045,'triangle',.24,560);tone(t+.004,2100,.018,'square',.04)}
+};
+function play(n){if(!on)return;if(!ac())return;try{S[n]()}catch(e){}}
+/* ================= trilha 8 bits ================= */
+const MUS=(()=>{
+  const mf=n=>440*Math.pow(2,(n-69)/12);
+  /* Jingle Bells (domínio público) */
+  const mel=[[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2],
+    [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[79,1],[79,1],[77,1],[74,1],[72,4]];
+  const jingle=[];let b=0;for(const[n,d]of mel){jingle.push([b,n,d*.9,'square',.07]);b+=d}
+  const roots=[48,48,48,48,53,48,43,43,48,48,48,48,53,48,43,48];
+  roots.forEach((rt,bar)=>{for(let k=0;k<4;k++){jingle.push([bar*4+k,k%2?rt+7:rt,.45,'triangle',.16]);jingle.push([bar*4+k+.5,0,.05,'hat',.05])}
+    jingle.push([bar*4,rt+24,.2,'bell',.05]);jingle.push([bar*4+2,rt+28,.2,'bell',.04])});
+  /* tema original do menu */
+  const menu=[],ch=[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]],lead=[[76,72],[77,72],[76,79],[74,71]];
+  ch.forEach((c,bar)=>{const pat=[0,1,2,3,2,1,2,1];pat.forEach((p,k)=>menu.push([bar*4+k*.5,c[p],.45,'triangle',.07]));
+    menu.push([bar*4,c[0]-12,3.8,'sine',.12]);menu.push([bar*4,lead[bar][0],1.8,'pulse',.035]);menu.push([bar*4+2,lead[bar][1],1.8,'pulse',.035])});
+  const T={jingle:{ev:jingle.sort((a,b)=>a[0]-b[0]),len:64,bpm:150},menu:{ev:menu.sort((a,b)=>a[0]-b[0]),len:16,bpm:84}};
+  let gain=null,cur=null,t0=0,idx=0,loop=0,timer=null,want='menu',enabled=true,file=null;
+  function out(){if(!gain){gain=ctx.createGain();gain.gain.value=.9;gain.connect(ctx.destination)}return gain}
+  function voice(t,n,d,type,v){
+    if(type==='hat'){const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=ctx.createGain();env(g,t,.002,v,d);s.connect(f).connect(g).connect(out());s.start(t,Math.random()*.5);s.stop(t+d+.05);return}
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type==='bell'||type==='sine'?'sine':type==='pulse'?'square':type;o.frequency.value=mf(n);
+    if(type==='bell'){const o2=ctx.createOscillator();o2.frequency.value=mf(n)*2.01;const g2=ctx.createGain();env(g2,t,.003,v*.5,d*3);o2.connect(g2).connect(out());o2.start(t);o2.stop(t+d*3+.1);env(g,t,.003,v,d*3)}
+    else{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+Math.max(.02,d-.05));g.gain.exponentialRampToValueAtTime(.0001,t+d)}
+    o.connect(g).connect(out());o.start(t);o.stop(t+d*3+.1)}
+  function tick(){if(!cur||!ctx)return;const tr=T[cur],bt=60/tr.bpm;
+    while(true){const e=tr.ev[idx],at=t0+(loop*tr.len+e[0])*bt;if(at>ctx.currentTime+.3)break;
+      if(at>ctx.currentTime-.05)voice(at,e[1],e[2]*bt,e[3],e[4]);idx++;if(idx>=tr.ev.length){idx=0;loop++}}}
+  function start(name){stop();if(!enabled||file||!ac())return;cur=name;idx=0;loop=0;t0=ctx.currentTime+.1;timer=setInterval(tick,60);tick()}
+  function stop(){clearInterval(timer);timer=null;cur=null}
+  return{
+    set(name){want=name;if(cur!==name&&ctx&&enabled&&!file)start(name)},
+    unlock(){if(enabled&&!file&&!cur)start(want)},
+    toggle(){enabled=!enabled;if(file){enabled?file.play().catch(()=>{}):file.pause()}else enabled?start(want):stop();return enabled},
+    useFile(f){stop();if(file){file.pause();URL.revokeObjectURL(file.src)}file=new Audio(URL.createObjectURL(f));file.loop=true;file.volume=.7;enabled=true;file.play().catch(()=>{})}
+  };
+})();
+
+
+/* ================= slides e transição de blocos ================= */
+const slides=[...document.querySelectorAll('.s')],grid=document.getElementById('grid');
+let cur=0,busy=false;
+function buildGrid(){
+  const c=innerWidth<600?6:12,r=innerWidth<600?10:7;grid.style.setProperty('--c',c);grid.style.setProperty('--r',r);
+  const k=[URL_.stone,URL_.stone,URL_.dirt,URL_.grassSide];
+  grid.innerHTML=Array.from({length:c*r},()=>`<i style="background-image:url(${k[Math.floor(Math.random()*k.length)]})"></i>`).join('');
+}
+buildGrid();addEventListener('resize',buildGrid);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(n){
+  if(busy||n<0||n>=slides.length||n===cur)return;busy=true;
+  const cells=[...grid.children];
+  const show=()=>{slides[cur].classList.remove('on');cur=n;slides[cur].classList.add('on');W3.setSlide(slides[cur].dataset.scene);MUS.set(slides[cur].dataset.scene==='arena:show'?'jingle':'menu');enter(cur)};
+  if(reduce){show();busy=false;return}
+  cells.forEach(c=>{c.className='';c.style.setProperty('--dx',rnd(-80,80)+'px');c.style.setProperty('--rot',rnd(-200,200)+'deg');
+    setTimeout(()=>c.classList.add('in'),rnd(0,380))});
+  for(let i=0;i<4;i++)setTimeout(()=>play('hit'),i*95);
+  setTimeout(()=>{show();play('brk');
+    cells.forEach(c=>setTimeout(()=>c.classList.replace('in','out'),rnd(0,320)));
+    setTimeout(()=>play('brk'),180);
+  },520);
+  setTimeout(()=>{cells.forEach(c=>c.className='');busy=false},1700);
+}
+function step(){const s=slides[cur],n=+(s.dataset.steps||0),k=+(s.dataset.k||0);if(busy||k>=n)return false;s.dataset.k=k+1;reveal(s,k);return true}
+function reveal(s,k){const parts=s.querySelectorAll('.part');
+  if(parts.length){parts[k].hidden=true;const nx=parts[k+1];nx.hidden=false;const tg=s.querySelector('.tag');tg.textContent=nx.dataset.when+' · '+tg.dataset.chap;
+    nx.querySelectorAll('.mf').forEach((m,j)=>{m.classList.remove('in');setTimeout(()=>{m.classList.add('in');play('pop')},150+j*300)});
+    nx.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{})});s.querySelectorAll('.part video').forEach(v=>{if(!nx.contains(v))v.pause()});
+    if(nx.dataset.toast){const[a,b]=nx.dataset.toast.split('|');setTimeout(()=>toast(a,b),1200)}
+    const h=s.querySelector('[data-parthint]');if(h)h.textContent=k+2<parts.length?'Toque ▶ para a próxima missão':'Toque ▶ para continuar';play('ach');return}
+  const fr=s.querySelectorAll('.frame');
+  if(k<fr.length){fr[k].classList.add('on');play('pop');play('ach');W3.jump&&W3.jump(k+1);const r=fr[k].getBoundingClientRect();setTimeout(()=>orbs(3,{x:r.left+r.width/2,y:r.top+r.height/2}),300);
+    const h=document.getElementById('salonHint');if(h)h.textContent=k<fr.length-1?'Toque ▶ para chamar a próxima cliente':'Toque ▶ para ver o resultado'}
+  else{toast('Cabeleireiro nível Ariana desbloqueado 💅','star');const h=document.getElementById('salonHint');if(h)h.textContent='Yeah! 💅'}}
+setInterval(()=>{document.querySelectorAll('.frame.on .pic').forEach(p=>{const im=[...p.querySelectorAll('img')];if(im.length<2)return;const i=im.findIndex(x=>x.classList.contains('vis'));im[i].classList.remove('vis');im[(i+1)%im.length].classList.add('vis')})},2800);
+document.getElementById('next').onclick=()=>{if(!step())go(cur+1)};
+document.getElementById('prev').onclick=()=>go(cur-1);
+addEventListener('keydown',e=>{if(/^(ArrowRight|ArrowLeft| |PageDown|PageUp)$/.test(e.key))play('click');
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();if(!step())go(cur+1)}if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1)});
+let sx=null;addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{if(sx==null)return;const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>60){if(d<0){if(!step())go(cur+1)}else go(cur-1)}sx=null});
+slides[0].addEventListener('click',()=>{play('click');go(1)});
+
+/* ================= XP, orbes e conquistas ================= */
+const xpf=document.getElementById('xpf'),xpl=document.getElementById('xpl');
+function orbs(n,from){
+  const bar=xpf.parentElement.getBoundingClientRect();
+  for(let i=0;i<n;i++)setTimeout(()=>{
+    const o=document.createElement('div');o.className='orb';
+    const x0=from?from.x:innerWidth/2+rnd(-60,60),y0=from?from.y:innerHeight/2;
+    o.style.left=x0+'px';o.style.top=y0+'px';document.body.appendChild(o);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{o.style.transform=`translate(${bar.left+bar.width*rnd(.2,.8)-x0}px,${bar.top-y0}px) scale(.6)`;o.style.opacity='.2'}));
+    setTimeout(()=>{play('xp');o.remove()},720);
+  },i*110);
+}
+function setXP(){const v=cur/(slides.length-1);xpf.style.width=(v*100)+'%';xpl.textContent=(cur+1)+'/'+slides.length}
+let tt;function toast(txt,icon){
+  const el=document.getElementById('toast');document.getElementById('toastTxt').textContent=txt;document.getElementById('toastImg').src=ICONS[icon];
+  el.classList.add('on');play('ach');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),3600);
+}
+function buildAdv(){const L=[];document.querySelectorAll('#stage .s').forEach(sl=>{const tg=sl.querySelector('.tag[data-when]');
+    if(sl.dataset.toast)L.push([...sl.dataset.toast.split('|'),tg?tg.dataset.when:'']);
+    sl.querySelectorAll('.part[data-toast]').forEach(p=>L.push([...p.dataset.toast.split('|'),p.dataset.when]));
+    if(sl.querySelector('.frames'))L.push(['Cabeleireiro nível Ariana desbloqueado 💅','star',tg?tg.dataset.when:''])});
+  const el=document.getElementById('adv');el.innerHTML='';
+  L.forEach(([t,ic,w])=>{const d=document.createElement('div');d.className='at';const i=document.createElement('i');const im=document.createElement('img');im.src=ICONS[ic]||ICONS.star;im.alt='';i.appendChild(im);
+    const tx=document.createElement('div');const b=document.createElement('b');b.textContent=t;const sm=document.createElement('small');sm.textContent=w||'';tx.append(b,sm);d.append(i,tx);el.appendChild(d)});
+  return L.length}
+let advTimer=null;
+function enter(i){
+  if(slides[i].id==='advSlide'){const n=buildAdv(),tiles=[...document.querySelectorAll('#adv .at')],c=document.getElementById('advc');clearInterval(advTimer);let k=0;c.textContent='Conquistas: 0/'+n;
+    advTimer=setInterval(()=>{if(k>=tiles.length){clearInterval(advTimer);play('lvl');return}tiles[k].classList.add('on');tiles[k].scrollIntoView({block:'nearest'});play('xp');k++;c.textContent='Conquistas: '+k+'/'+n},260)}
+  {const ps=slides[i].querySelectorAll('.part');if(ps.length){slides[i].dataset.k=0;ps.forEach((p,j)=>p.hidden=j>0);const tg=slides[i].querySelector('.tag');tg.textContent=ps[0].dataset.when+' · '+tg.dataset.chap;const h=slides[i].querySelector('[data-parthint]');if(h)h.textContent=h.dataset.first||(h.dataset.first=h.textContent)}}
+  document.querySelectorAll('video').forEach(v=>{if(!slides[i].contains(v)){v.pause()}});
+  slides[i].querySelectorAll('video').forEach(v=>{if(v.closest('[hidden]'))return;try{v.currentTime=0;v.play().catch(()=>{})}catch(e){}});
+  const vf=slides[i].querySelector('.vframe');if(vf){vf.classList.remove('in');setTimeout(()=>{vf.classList.add('in');play('pop')},350)}
+  setXP();
+  if(i>0)setTimeout(()=>orbs(3),700);
+  if(slides[i].dataset.toast){const[a,b]=slides[i].dataset.toast.split('|');setTimeout(()=>toast(a,b||'star'),2200)}
+  slides[i].querySelectorAll('.mf').forEach((m,j)=>{m.classList.remove('in');setTimeout(()=>{m.classList.add('in');play('pop')},400+j*350)});
+}
+
+/* ================= chefões de ossos ================= */
+const bosses=['Marcha de 24 km','Academia (3ª tentativa)','6 horas no sol pela grade','Volvo desgovernado'];
+const bEl=document.getElementById('bosses');
+bEl.innerHTML=bosses.map(b=>`<button class="boss"><span class="st"></span>
+  <div class="skull" style="top:14%"></div>
+  <div class="bone" style="top:36%;width:10px;margin-left:-5px;height:40px"></div>
+  <div class="bone" style="top:40%;width:64px;margin-left:-32px"></div>
+  <div class="bone" style="top:50%;width:52px;margin-left:-26px"></div>
+  <div class="bone" style="top:60%;width:40px;margin-left:-20px;transform:rotate(-20deg)"></div>
+  <span class="lbl">${b}</span></button>`).join('');
+let kills=0;
+bEl.querySelectorAll('.boss').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation();if(b.classList.contains('dead'))return;b.classList.add('dead');play('rattle');
+  b.querySelectorAll('.bone,.skull').forEach(p=>{p.style.transform=`translate(${rnd(-50,50)}px,${rnd(60,110)}px) rotate(${rnd(-180,180)}deg)`});
+  b.querySelector('.st').textContent='Derrotado! +XP';
+  const r=b.getBoundingClientRect();setTimeout(()=>orbs(4,{x:r.left+r.width/2,y:r.top+r.height/2}),450);
+  if(++kills===bosses.length)setTimeout(()=>toast('Caçador de chefões: venceu todos de 2026','heart'),1500);
+}));
+
+/* ================= baú e inventário ================= */
+const items=[['Barbie Militar','farda1'],['Barbie Caminhoneira','onibus3'],['Barbie Eletricista','ele1'],['Barbie Cabeleireira','thalya1'],
+ ['Barbie Dev','osce1'],['Barbie Hacker','hack1'],['Barbie Atleta','marcha1'],['Barbie Maromba','gym3'],
+ ['Barbie Madrinha','samuel1'],['Barbie Tatuada','tat1'],['Barbie Crocheteira','croche1'],['Barbie Salva-Passarinho','passaro1'],
+ ['Barbie Executiva','linkedin1'],['Barbie Celebridade','gala5'],['Barbie Turista Carioca','rio_cristo2'],['Barbie Fã nº 1','show_casal']];
+const hb=document.getElementById('hotbar');
+hb.innerHTML=items.map(it=>`<div class="slot skin"><img src="photos/${it[1]}.jpg" alt="" loading="lazy"><span>${it[0]}</span></div>`).join('');
+const chest=document.getElementById('chest');
+chest.addEventListener('click',e=>{
+  e.stopPropagation();if(chest.classList.contains('open'))return;chest.classList.add('open');play('creak');
+  document.getElementById('chestHint').textContent='Itens coletados:';
+  [...hb.children].forEach((s,i)=>setTimeout(()=>{s.classList.add('got');play('pop')},600+i*220));
+  setTimeout(()=>toast('Colecionador de skins: '+items.length+' Barbies desbloqueadas 💅','star'),600+items.length*220+300);
+});
+
+const projs=[['HydroMonitor','hydro1','3 de julho'],['Impressão 3D','p3d1','29 de julho'],['Hack no robustecido','hack1','novembro'],['OSCE Live 3D','osce2','29 de novembro']];
+const pb=document.getElementById('projbar');
+pb.innerHTML=projs.map(it=>`<div class="slot skin got"><img src="photos/${it[1]}.jpg" alt="" loading="lazy"><span>${it[0]}<br><small style="color:#ffff55">${it[2]}</small></span></div>`).join('');
+
+/* ================= subida de nível ================= */
+const lvl=document.getElementById('lvl'),lb=document.getElementById('lvlBtn');
+lb.addEventListener('click',e=>{
+  e.stopPropagation();lb.disabled=true;let n=0;const target=26;
+  const step=()=>{n++;lvl.textContent=n;if(n%3===0)play('xp');
+    if(n<target)setTimeout(step,Math.max(28,110-n*4));
+    else{play('lvl');confetti();toast('Nível 26 alcançado. Bora, 2027!','cube');lb.textContent='Nível máximo de 2026'}};
+  step();
+});
+function confetti(){
+  const t=[URL_.grassSide,URL_.stone,URL_.dirt,URL_.logTop];
+  for(let i=0;i<40;i++){const c=document.createElement('div');c.className='confetti';c.style.left=rnd(0,100)+'vw';
+    c.style.backgroundImage=`url(${t[i%4]})`;c.style.animationDuration=rnd(1.6,3.2)+'s';c.style.animationDelay=rnd(0,.6)+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),4200)}
+}
+
+/* ================= controles ================= */
+const snd=document.getElementById('snd');
+snd.onclick=()=>{on=!on;snd.textContent='Efeitos: '+(on?'ligados':'desligados');if(on)play('xp')};
+const musB=document.getElementById('mus');musB.onclick=()=>{ac();musB.textContent='Música: '+(MUS.toggle()?'ligada':'desligada')};
+document.getElementById('mfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;ac();MUS.useFile(f);musB.textContent='Música: ligada';document.getElementById('mfl').firstChild.textContent=f.name.length>18?f.name.slice(0,16)+'…':f.name});
+document.getElementById('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.addEventListener('pointerdown',()=>{ac();MUS.unlock()},{once:true});
+addEventListener('keydown',()=>{ac();MUS.unlock()},{once:true});
+document.addEventListener('click',e=>{if(e.target.closest('#bar button,#bar label,#lvlBtn'))play('click')},true);
+{let n=0;document.querySelectorAll('.tag[data-when]').forEach(t=>{n++;t.dataset.chap='Capítulo '+n;t.textContent=(t.dataset.when?t.dataset.when+' · ':'')+'Capítulo '+n})}
+document.querySelectorAll('.mf .snd').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const v=b.parentElement.querySelector('video');v.muted=!v.muted;b.textContent=v.muted?'🔇':'🔊';if(!v.muted)v.play().catch(()=>{})}));
+setXP();W3.setSlide(slides[0].dataset.scene);if(W3.prebuild)W3.prebuild();
+
+}
+</script>
+</body>
+</html>
