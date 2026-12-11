@@ -980,9 +980,9 @@ function makePerson(cfg){
   if(cfg.hat){const h=new THREE.Mesh(new THREE.ConeGeometry(3.6*u,8*u,8),flat('#151515'));h.position.set(1.2*u,8*u,.5*u);h.rotation.z=-.25;head.add(h)}
   if(cfg.mic){const mic=new THREE.Mesh(new THREE.BoxGeometry(1.6*u,4*u,1.6*u),flat(cfg.mic===true?'#1c1c1c':cfg.mic));mic.position.set(0,-11.5*u,1.5*u);la.add(mic)}
   if(cfg.name){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='28px "Pixelify Sans",monospace';const w=Math.ceil(x.measureText(cfg.name).width)+24;
-    c.width=w;c.height=40;x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,w,40);x.font='28px "Pixelify Sans",monospace';x.fillStyle='#fff';x.textBaseline='middle';x.fillText(cfg.name,12,21);
+    c.width=w;c.height=40;x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,w,40);x.font='28px "Pixelify Sans",monospace';x.fillStyle='#fff';x.textBaseline='middle';x.fillText(cfg.name,12,21);
     const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false}));sp.scale.set(w/40*.32,.32,1);sp.position.y=2.35;g.add(sp);g.userData.tag=sp}
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:false,fog:false}));sp.renderOrder=999;sp.scale.set(w/40*.42,.42,1);sp.position.y=2.4;g.add(sp);g.userData.tag=sp}
   g.scale.setScalar(cfg.scale||1);
   return{g,body,hp,la,ra,ll,rl,pony:P_pony,pose:cfg.pose||'idle',ph:Math.random()*6};
 }
@@ -1453,10 +1453,10 @@ SCN.rio=()=>{
     {skin:'#e0b090',hair:'#4a2e1c',style:'long',out:OUT.tee('#141414','#141414'),name:'Thalya',scale:.92},
     {skin:'#c08860',hair:'#2a1c14',style:'short',out:OUT.tee('#5a3a24','#2a2a2a'),name:'Samuel',scale:.72}];
   const xs=[58.2,59.4,60.6,61.8,0,66.6,67.8,69,70.2];
-  CREW.forEach((c,i)=>{if(!c)return;const P=makePerson(Object.assign({pose:'wave'},c));P.g.position.set(xs[i],gy(xs[i],40),39.9+(i%2)*.5);P.g.rotation.y=Math.PI+(xs[i]<64?-.12:.12);P.ph=i*.7;cast.add(P.g);crew.push(P)});
+  CREW.forEach((c,i)=>{if(!c)return;const P=makePerson(Object.assign({pose:'wave'},c));P.g.position.set(xs[i],gy(xs[i],40),39.9+(i%2)*.5);P.g.rotation.y=Math.PI+(xs[i]<64?-.12:.12);P.ph=i*.7;if(P.g.userData.tag&&i%2)P.g.userData.tag.position.y+=.5;cast.add(P.g);crew.push(P)});
   const chico=makeDog('#d8bf94','#efe0c4','#c9a878','#a8865a');chico.g.scale.setScalar(.75);chico.g.position.set(64.8,gy(64.8,38.6),38.6);chico.g.rotation.y=Math.PI;cast.add(chico.g);
-  {const c=document.createElement('canvas'),x=c.getContext('2d');c.width=120;c.height=40;x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,120,40);x.font='28px "Pixelify Sans",monospace';x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.fillText('Chico',60,21);
-    const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false}));sp.scale.set(.96,.32,1);sp.position.set(64.8,gy(64.8,38.6)+1.45,38.6);cast.add(sp)}
+  {const c=document.createElement('canvas'),x=c.getContext('2d');c.width=120;c.height=40;x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,120,40);x.font='28px "Pixelify Sans",monospace';x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';x.fillText('Chico',60,21);
+    const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:false,fog:false}));sp.renderOrder=999;sp.scale.set(1.26,.42,1);sp.position.set(64.8,gy(64.8,38.6)+1.45,38.6);cast.add(sp)}
   cast.visible=false;
   const S={root,center:[64,56],cloudY:H+12,people:[igor,rafa,jesus,...crew],mode:'menu'};
   S.update=(dt,t)=>{
@@ -1622,13 +1622,13 @@ const ren=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
 const DPR=Math.min(devicePixelRatio||1,innerWidth<700?1.5:2);ren.setPixelRatio(DPR);
 let rt=null;
 const post=new THREE.ShaderMaterial({
-  uniforms:{tC:{value:null},tD:{value:null},cn:{value:.1},cf:{value:600},focus:{value:12},res:{value:new THREE.Vector2(1,1)},maxR:{value:6*DPR}},
+  uniforms:{tC:{value:null},tD:{value:null},cn:{value:.1},cf:{value:600},focus:{value:12},amt:{value:1},res:{value:new THREE.Vector2(1,1)},maxR:{value:6*DPR}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`varying vec2 vUv;uniform sampler2D tC;uniform sampler2D tD;uniform float cn,cf,focus,maxR;uniform vec2 res;
+  fragmentShader:`varying vec2 vUv;uniform sampler2D tC;uniform sampler2D tD;uniform float cn,cf,focus,maxR,amt;uniform vec2 res;
   float lin(vec2 uv){float z=texture2D(tD,uv).x*2.-1.;return 2.*cn*cf/(cf+cn-z*(cf-cn));}
   void main(){
     float d=lin(vUv);
-    float coc=clamp(abs(d-focus)/max(d,.5)*1.15-.08,0.,1.);
+    float coc=clamp(abs(d-focus)/max(d,.5)*1.15-.08,0.,1.)*amt;
     vec3 col=texture2D(tC,vUv).rgb;float tot=1.;
     for(int i=0;i<20;i++){float fi=float(i);float a=fi*2.39996;float rr=sqrt((fi+.5)/20.);
       vec2 uv2=vUv+vec2(cos(a),sin(a))*rr*coc*maxR/res;float d2=lin(uv2);
@@ -1693,7 +1693,7 @@ function frame(now){
   for(const p of act.people||[])animate(p,sceneT);
   const sh=shots[si],k=ease(shotT/sh.dur);
   cam.position.copy(sh.pos(k,shotT));look.copy(sh.look(k,shotT));cam.lookAt(look);
-  post.uniforms.focus.value=cam.position.distanceTo(look);post.uniforms.cf.value=cam.far;
+  post.uniforms.focus.value=cam.position.distanceTo(look);post.uniforms.amt.value+=((window.DOF_ON===false?0:1)-post.uniforms.amt.value)*Math.min(1,dt*4);post.uniforms.cf.value=cam.far;
   if(clouds.g.visible)clouds.g.position.set(clouds.base[0]+((U.time.value*.9)%clouds.span),clouds.g.position.y,clouds.base[1]);
   stars.position.copy(cam.position);
   if(sun.visible){sun.position.copy(cam.position).addScaledVector(sunDir,200);sun.lookAt(cam.position);glow.position.copy(cam.position).addScaledVector(sunDir,190)}
@@ -1788,7 +1788,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function go(n){
   if(busy||n<0||n>=slides.length||n===cur)return;busy=true;
   const cells=[...grid.children];
-  const show=()=>{slides[cur].classList.remove('on');cur=n;slides[cur].classList.add('on');W3.setSlide(slides[cur].dataset.scene);MUS.set(slides[cur].dataset.scene==='arena:show'?'jingle':'menu');enter(cur)};
+  const show=()=>{slides[cur].classList.remove('on');cur=n;window.DOF_ON=(cur===0);slides[cur].classList.add('on');W3.setSlide(slides[cur].dataset.scene);MUS.set(slides[cur].dataset.scene==='arena:show'?'jingle':'menu');enter(cur)};
   if(reduce){show();busy=false;return}
   cells.forEach(c=>{c.className='';c.style.setProperty('--dx',rnd(-80,80)+'px');c.style.setProperty('--rot',rnd(-200,200)+'deg');
     setTimeout(()=>c.classList.add('in'),rnd(0,380))});
