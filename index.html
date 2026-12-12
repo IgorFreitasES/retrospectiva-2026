@@ -518,7 +518,7 @@ button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
   <div class="mrow"><div class="mf p" style="--r:-1.5deg"><img src="photos/passaro1.jpg" alt="Passarinho pousado na mão do Igor"></div><div class="mf p" style="--r:1.5deg"><img src="photos/passaro2.jpg" alt="Passarinho de frente, na palma da mão"></div></div>
 </section>
 
-<section class="s story" data-scene="forest:valley" data-toast="Visto negado: tentar de novo no próximo mapa 🛂|book">
+<section class="s story" data-music="chip" data-scene="forest:valley" data-toast="Visto negado: tentar de novo no próximo mapa 🛂|book">
   <p class="tag px" data-when="setembro"></p>
   <h2 class="title px">Missão internacional… falhou</h2>
   <p class="pill">Setembro também teve derrota: meu visto foi negado 🥲</p>
@@ -624,14 +624,14 @@ button:focus-visible{outline:3px solid #ff0;outline-offset:2px}
   <p class="hint low" data-parthint>Toque ▶ para ver o resultado</p>
 </section>
 
-<section class="s cave" data-scene="">
+<section class="s cave" data-music="chip" data-scene="">
   <p class="tag px">Bônus</p>
   <h2 class="title px">Chefões do ano</h2>
   <p class="pill">Toque em cada um para desmontar</p>
   <div class="bosses" id="bosses"></div>
 </section>
 
-<section class="s" data-scene="forest:valley">
+<section class="s" data-music="chip" data-scene="forest:valley">
   <p class="tag px">Bônus</p>
   <h2 class="title px">Guarda-roupa de skins</h2>
   <p class="pill">As várias Barbies que eu fui em 2026 💅</p>
@@ -1752,7 +1752,10 @@ const MUS=(()=>{
   ch.forEach((c,bar)=>{const pat=[0,1,2,3,2,1,2,1];pat.forEach((p,k)=>menu.push([bar*4+k*.5,c[p],.45,'triangle',.07]));
     menu.push([bar*4,c[0]-12,3.8,'sine',.12]);menu.push([bar*4,lead[bar][0],1.8,'pulse',.035]);menu.push([bar*4+2,lead[bar][1],1.8,'pulse',.035])});
   const T={jingle:{ev:jingle.sort((a,b)=>a[0]-b[0]),len:64,bpm:150},menu:{ev:menu.sort((a,b)=>a[0]-b[0]),len:16,bpm:84}};
-  let gain=null,cur=null,t0=0,idx=0,loop=0,timer=null,want='menu',enabled=true,file=null;
+  /* trilhas originais pré-renderizadas: piano (emoção) e 8-bit (gags) */
+  const FILES={piano:'music/tema_piano.wav',chip:'music/tema_chip.wav'},BUF={},LOADING={};let src=null,srcG=null;
+  function load(name){if(BUF[name]||LOADING[name]||!ctx)return;LOADING[name]=fetch(FILES[name]).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>{BUF[name]=b;if(want===name&&enabled&&!file&&cur!==name)start(name)}).catch(()=>{delete LOADING[name]})}
+  let gain=null,cur=null,t0=0,idx=0,loop=0,timer=null,want='piano',enabled=true,file=null;
   function out(){if(!gain){gain=ctx.createGain();gain.gain.value=.9;gain.connect(ctx.destination)}return gain}
   function voice(t,n,d,type,v){
     if(type==='hat'){const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const g=ctx.createGain();env(g,t,.002,v,d);s.connect(f).connect(g).connect(out());s.start(t,Math.random()*.5);s.stop(t+d+.05);return}
@@ -1764,8 +1767,13 @@ const MUS=(()=>{
   function tick(){if(!cur||!ctx)return;const tr=T[cur],bt=60/tr.bpm;
     while(true){const e=tr.ev[idx],at=t0+(loop*tr.len+e[0])*bt;if(at>ctx.currentTime+.3)break;
       if(at>ctx.currentTime-.05)voice(at,e[1],e[2]*bt,e[3],e[4]);idx++;if(idx>=tr.ev.length){idx=0;loop++}}}
-  function start(name){stop();if(!enabled||file||!ac())return;cur=name;idx=0;loop=0;t0=ctx.currentTime+.1;timer=setInterval(tick,60);tick()}
-  function stop(){clearInterval(timer);timer=null;cur=null}
+  function start(name){stop();if(!enabled||file||!ac())return;
+    if(FILES[name]){Object.keys(FILES).forEach(load);if(!BUF[name])return;cur=name;
+      src=ctx.createBufferSource();src.buffer=BUF[name];src.loop=true;srcG=ctx.createGain();const n=ctx.currentTime;
+      srcG.gain.setValueAtTime(.0001,n);srcG.gain.exponentialRampToValueAtTime(name==='chip'?.55:.8,n+1.2);src.connect(srcG).connect(out());src.start(n+.05);return}
+    cur=name;idx=0;loop=0;t0=ctx.currentTime+.1;timer=setInterval(tick,60);tick()}
+  function stop(){clearInterval(timer);timer=null;cur=null;
+    if(src){const s0=src,g0=srcG,n=ctx.currentTime;g0.gain.cancelScheduledValues(n);g0.gain.setValueAtTime(Math.max(.0001,g0.gain.value),n);g0.gain.exponentialRampToValueAtTime(.0001,n+.7);s0.stop(n+.75);src=null;srcG=null}}
   return{
     set(name){want=name;if(cur!==name&&ctx&&enabled&&!file)start(name)},
     unlock(){if(enabled&&!file&&!cur)start(want)},
@@ -1774,6 +1782,10 @@ const MUS=(()=>{
   };
 })();
 
+
+/* qual trilha toca em cada slide */
+const CHIP_SCENES=new Set(['salon:salon','salon:vovo','salon:sogra','yard:hoodie','gym:gym1','gym:gym2','gym:gym3','expo:feira','forest:truck','party:chefe']);
+function trackFor(sl){const k=sl.dataset.scene||'';if(k==='arena:show')return'jingle';if(sl.dataset.music)return sl.dataset.music;return CHIP_SCENES.has(k)?'chip':'piano'}
 
 /* ================= slides e transição de blocos ================= */
 const slides=[...document.querySelectorAll('.s')],grid=document.getElementById('grid');
@@ -1788,7 +1800,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function go(n){
   if(busy||n<0||n>=slides.length||n===cur)return;busy=true;
   const cells=[...grid.children];
-  const show=()=>{slides[cur].classList.remove('on');cur=n;window.DOF_ON=(cur===0);slides[cur].classList.add('on');W3.setSlide(slides[cur].dataset.scene);MUS.set(slides[cur].dataset.scene==='arena:show'?'jingle':'menu');enter(cur)};
+  const show=()=>{slides[cur].classList.remove('on');cur=n;window.DOF_ON=(cur===0);slides[cur].classList.add('on');W3.setSlide(slides[cur].dataset.scene);MUS.set(trackFor(slides[cur]));enter(cur)};
   if(reduce){show();busy=false;return}
   cells.forEach(c=>{c.className='';c.style.setProperty('--dx',rnd(-80,80)+'px');c.style.setProperty('--rot',rnd(-200,200)+'deg');
     setTimeout(()=>c.classList.add('in'),rnd(0,380))});
